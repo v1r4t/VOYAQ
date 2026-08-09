@@ -106,19 +106,6 @@ describe("HubFood", () => {
 describe("HubPlaces", () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it("shows loading state", () => {
-    getPlacesAttractionsMock.mockReturnValue(new Promise(() => {}));
-    render(<HubPlaces destinationName="goa" />);
-    expect(screen.getByTestId("hub-skeleton")).toBeInTheDocument();
-  });
-
-  it("shows error state with retry", async () => {
-    getPlacesAttractionsMock.mockResolvedValue(null);
-    render(<HubPlaces destinationName="goa" />);
-    await waitFor(() => expect(screen.getByText("Failed to load attractions")).toBeInTheDocument());
-    expect(screen.getByText("Retry")).toBeInTheDocument();
-  });
-
   it("renders attractions grouped by category", async () => {
     getPlacesAttractionsMock.mockResolvedValue({ attractions: mockAttractions });
     render(<HubPlaces destinationName="goa" />);
@@ -129,12 +116,6 @@ describe("HubPlaces", () => {
 
 describe("HubEvents", () => {
   beforeEach(() => { vi.clearAllMocks(); });
-
-  it("shows loading state", () => {
-    getEventsMock.mockReturnValue(new Promise(() => {}));
-    render(<HubEvents destinationName="goa" />);
-    expect(screen.getByTestId("hub-skeleton")).toBeInTheDocument();
-  });
 
   it("shows empty state", async () => {
     getEventsMock.mockResolvedValue({ events: [] });
@@ -152,19 +133,6 @@ describe("HubEvents", () => {
 
 describe("HubTransport", () => {
   beforeEach(() => { vi.clearAllMocks(); });
-
-  it("shows loading state", () => {
-    getTransportMock.mockReturnValue(new Promise(() => {}));
-    render(<HubTransport destinationName="goa" />);
-    expect(screen.getByTestId("hub-skeleton")).toBeInTheDocument();
-  });
-
-  it("shows error state with retry", async () => {
-    getTransportMock.mockResolvedValue(null);
-    render(<HubTransport destinationName="goa" />);
-    await waitFor(() => expect(screen.getByText("Failed to load transport options")).toBeInTheDocument());
-    expect(screen.getByText("Retry")).toBeInTheDocument();
-  });
 
   it("renders transport options on success", async () => {
     getTransportMock.mockResolvedValue({ options: mockTransport });

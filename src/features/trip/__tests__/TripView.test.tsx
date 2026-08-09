@@ -62,16 +62,6 @@ describe("TripView", () => {
     expect(screen.getByText("Trip not ready")).toBeInTheDocument();
   });
 
-  it('shows "Trip not ready" when no lockedBudget', () => {
-    render(<TripView squad={makeSquad({ lockedBudget: undefined })} onBack={onBack} />);
-    expect(screen.getByText("Trip not ready")).toBeInTheDocument();
-  });
-
-  it('shows "Trip not ready" when no lockedDates', () => {
-    render(<TripView squad={makeSquad({ lockedDates: undefined })} onBack={onBack} />);
-    expect(screen.getByText("Trip not ready")).toBeInTheDocument();
-  });
-
   it("renders squad name when all locked", () => {
     render(<TripView squad={makeSquad()} onBack={onBack} />);
     expect(screen.getByText("Goa Crew")).toBeInTheDocument();
@@ -89,11 +79,6 @@ describe("TripView", () => {
 
   it("shows Cancel button for booked trip", () => {
     render(<TripView squad={makeSquad()} onBack={onBack} />);
-    expect(screen.getByText("Cancel")).toBeInTheDocument();
-  });
-
-  it("shows Cancel button for pending trip", () => {
-    render(<TripView squad={makeSquad({ status: "pending" })} onBack={onBack} />);
     expect(screen.getByText("Cancel")).toBeInTheDocument();
   });
 

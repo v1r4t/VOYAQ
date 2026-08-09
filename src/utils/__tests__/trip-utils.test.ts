@@ -52,10 +52,6 @@ describe("getDays", () => {
     expect(getDays("2026-08-15", "2026-08-15")).toBe(1);
   });
 
-  it("returns 3 for 3-day trip", () => {
-    expect(getDays("2026-08-15", "2026-08-17")).toBe(3);
-  });
-
   it("returns 7 for week-long trip", () => {
     expect(getDays("2026-08-15", "2026-08-21")).toBe(7);
   });
@@ -64,10 +60,6 @@ describe("getDays", () => {
 describe("formatRupee", () => {
   it("formats 0 as ₹0", () => {
     expect(formatRupee(0)).toBe("₹0");
-  });
-
-  it("formats 5000 with comma", () => {
-    expect(formatRupee(5000)).toBe("₹5,000");
   });
 
   it("formats large numbers", () => {

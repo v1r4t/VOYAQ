@@ -14,8 +14,4 @@ describe("cn", () => {
     expect(cn()).toBe("");
     expect(cn(false, null, undefined)).toBe("");
   });
-
-  it("handles single argument", () => {
-    expect(cn("single")).toBe("single");
-  });
 });

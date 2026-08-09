@@ -12,8 +12,10 @@ import {
   Calendar,
   DollarSign,
   Zap,
+  Trash2,
 } from "lucide-react";
 import { useSquad } from "@/shared/providers/SquadContext";
+import { DeleteSquadConfirm } from "@/shared/components/DeleteSquadConfirm";
 import { trackEvent, VOYAQ_EVENTS } from "@/lib/analytics";
 import type { Squad, WorkspaceTab } from "@/types/squad";
 
@@ -43,10 +45,11 @@ const tabs: { id: WorkspaceTab; label: string; icon: typeof Users }[] = [
 
 export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
   const router = useRouter();
-  const { isRealtimeConnected } = useSquad();
+  const { isRealtimeConnected, isMe, deleteSquad } = useSquad();
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("squad");
   const [showSummary, setShowSummary] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
 
   const hasDest = !!squad.lockedDestination;
   const hasBudget = squad.lockedBudget !== undefined;
@@ -151,6 +154,15 @@ export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
             {lockCount}/3
           </span>
         </button>
+        {isMe(squad.createdBy) && (
+          <button
+            onClick={() => setShowDelete(true)}
+            className="flex items-center justify-center min-h-[44px] min-w-[44px] rounded-bruted border-2 border-ink/20 text-ink-muted hover:text-error hover:border-error/40 hover:bg-error/5 transition-all"
+            aria-label="Delete squad"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Tab navigation */}
@@ -207,6 +219,17 @@ export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
             squad={squad}
             onClose={() => setShowSummary(false)}
             onUpdate={onUpdate}
+          />
+        )}
+
+        {showDelete && (
+          <DeleteSquadConfirm
+            squadName={squad.name}
+            onCancel={() => setShowDelete(false)}
+            onConfirm={async () => {
+              await deleteSquad(squad.id);
+              router.push("/dashboard");
+            }}
           />
         )}
       </AnimatePresence>

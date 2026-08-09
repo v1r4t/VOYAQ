@@ -109,7 +109,7 @@ export default function CreateSquadPage() {
 
     const uid = currentUserId || "me";
     const newSquad: Squad = {
-      id: `squad-${Date.now()}`,
+      id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `squad-${Date.now()}`,
       name: form.name.trim(),
       inviteCode: `${inviteCode}-${Math.random().toString(36).slice(2, 6)}`,
       createdBy: uid,

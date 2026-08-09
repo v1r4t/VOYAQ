@@ -35,6 +35,8 @@ export interface Attraction {
   duration: string;
   bestTime: string;
   image?: string;
+  lat?: number;
+  lon?: number;
 }
 
 export interface EventItem {

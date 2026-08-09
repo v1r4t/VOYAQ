@@ -188,7 +188,7 @@ export class SquadRepository {
       return squad;
     }
 
-    const { error } = await this.supabase.rpc("create_squad", {
+    const { data, error } = await this.supabase.rpc("create_squad", {
       p_id: input.id,
       p_name: input.name,
       p_invite_code: input.inviteCode,
@@ -197,7 +197,9 @@ export class SquadRepository {
     });
 
     if (error) throw new Error(error.message);
-    const squad = await this.fetchSquad(input.id);
+    // The RPC generates the real uuid when p_id isn't a valid uuid — fetch by that.
+    const squadId = (data as { id?: string } | null)?.id ?? input.id;
+    const squad = await this.fetchSquad(squadId);
     if (!squad) throw new Error("Squad not found after creation");
     return squad;
   }

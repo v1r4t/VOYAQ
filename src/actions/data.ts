@@ -129,6 +129,8 @@ function osmToAttractions(elements: OsmElement[]) {
         approximateCost: tags["charge"] ? parseInt(tags["charge"]) || 0 : 0,
         duration: tags["opening_hours"] ? "Varies" : "1-2 hours",
         bestTime: "Daytime",
+        lat: typeof el.lat === "number" ? el.lat : undefined,
+        lon: typeof el.lon === "number" ? el.lon : undefined,
       };
     });
 }

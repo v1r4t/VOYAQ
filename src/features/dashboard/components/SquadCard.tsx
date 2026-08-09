@@ -1,12 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Users } from "lucide-react";
+import { Trash2, Users } from "lucide-react";
 import type { Squad } from "@/types/squad";
 
 interface SquadCardProps {
   squad: Squad;
   onSelect: (id: string) => void;
+  onDelete?: () => void;
 }
 
 const statusConfig = {
@@ -18,7 +19,7 @@ const statusConfig = {
   cancelled: { label: "Cancelled", className: "bg-error/20 text-error" },
 };
 
-export function SquadCard({ squad, onSelect }: SquadCardProps) {
+export function SquadCard({ squad, onSelect, onDelete }: SquadCardProps) {
   const status = statusConfig[squad.status];
   const destination = squad.destination || squad.destinations[0] || "Undecided";
 
@@ -30,8 +31,17 @@ export function SquadCard({ squad, onSelect }: SquadCardProps) {
   const isInProgress = squad.status === "planning" || squad.status === "voting";
 
   return (
-    <motion.button
+    <motion.div
+      role="button"
+      tabIndex={0}
       onClick={() => onSelect(squad.id)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(squad.id);
+        }
+      }}
       className="brut-card w-full text-left cursor-pointer hover:shadow-bruted-lg hover:translate-x-[-2px] hover:translate-y-[-2px] transition-all duration-150 block"
       whileTap={{ scale: 0.98 }}
     >
@@ -44,11 +54,26 @@ export function SquadCard({ squad, onSelect }: SquadCardProps) {
             {squad.lockedDestination || destination}
           </p>
         </div>
-        <span
-          className={`font-mono text-xs px-3 py-1 rounded-bruted shrink-0 ${status.className}`}
-        >
-          {status.label}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className={`font-mono text-xs px-3 py-1 rounded-bruted ${status.className}`}
+          >
+            {status.label}
+          </span>
+          {onDelete && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-bruted border border-ink/15 text-ink-muted hover:text-error hover:border-error/40 hover:bg-error/5 transition-colors"
+              aria-label={`Delete ${squad.name}`}
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -110,6 +135,6 @@ export function SquadCard({ squad, onSelect }: SquadCardProps) {
           )}
         </div>
       </div>
-    </motion.button>
+    </motion.div>
   );
 }

@@ -15,6 +15,7 @@ export function HubMap({ destinationName }: HubMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<{ remove: () => void }[]>([]);
+  const routeRef = useRef<{ remove: () => void } | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [showAttractions, setShowAttractions] = useState(true);
@@ -86,15 +87,21 @@ export function HubMap({ destinationName }: HubMapProps) {
 
     for (const m of markersRef.current) m.remove();
     markersRef.current = [];
+    routeRef.current?.remove();
+    routeRef.current = null;
+
+    // ponytail: jitter only when OSM gave no coords (fallback data)
+    const points: [number, number][] = attrs.slice(0, 15).map((a) =>
+      typeof a.lat === "number" && typeof a.lon === "number"
+        ? [a.lat, a.lon]
+        : [clat + (Math.random() - 0.5) * 0.01, clon + (Math.random() - 0.5) * 0.01],
+    );
 
     async function addMarkers() {
       const leaflet = await import("leaflet");
       const L = leaflet.default;
 
-      for (const attraction of attrs.slice(0, 15)) {
-        const offsetLat = (Math.random() - 0.5) * 0.02;
-        const offsetLon = (Math.random() - 0.5) * 0.02;
-
+      for (let i = 0; i < points.length; i++) {
         const icon = L.divIcon({
           className: "",
           html: `<div style="background:#2D2A24;color:white;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.2);font-size:12px;cursor:pointer;">★</div>`,
@@ -102,8 +109,41 @@ export function HubMap({ destinationName }: HubMapProps) {
           iconAnchor: [14, 14],
         });
 
-        const marker = L.marker([clat + offsetLat, clon + offsetLon], { icon }).addTo(map);
+        const marker = L.marker(points[i], { icon })
+          .addTo(map)
+          .bindPopup(`<strong>${attrs[i].name}</strong>`);
         markersRef.current.push(marker as unknown as { remove: () => void });
+      }
+
+      // greedy nearest-neighbour route from the destination pin
+      const route: [number, number][] = [];
+      const remaining = [...points];
+      let current: [number, number] = [clat, clon];
+      while (remaining.length) {
+        let best = 0;
+        let bestDist = Infinity;
+        for (let j = 0; j < remaining.length; j++) {
+          const d = (remaining[j][0] - current[0]) ** 2 + (remaining[j][1] - current[1]) ** 2;
+          if (d < bestDist) {
+            bestDist = d;
+            best = j;
+          }
+        }
+        current = remaining[best];
+        route.push(current);
+        remaining.splice(best, 1);
+      }
+
+      const polyline = L.polyline([[clat, clon], ...route], {
+        color: "#D4836A",
+        weight: 2,
+        dashArray: "6 6",
+      }).addTo(map);
+      routeRef.current = polyline as unknown as { remove: () => void };
+
+      const bounds = L.latLngBounds([[clat, clon], ...points]);
+      if (bounds.getNorth() - bounds.getSouth() > 0.005) {
+        map.fitBounds(bounds, { padding: [24, 24] });
       }
     }
 
@@ -112,6 +152,8 @@ export function HubMap({ destinationName }: HubMapProps) {
     return () => {
       for (const m of markersRef.current) m.remove();
       markersRef.current = [];
+      routeRef.current?.remove();
+      routeRef.current = null;
     };
   }, [attractions, showAttractions, coords]);
 

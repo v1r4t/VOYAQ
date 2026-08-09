@@ -6,17 +6,20 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Users } from "lucide-react";
 import { EmptyState } from "./EmptyState";
 import { SquadGrid } from "./SquadGrid";
+import { DeleteSquadConfirm } from "@/shared/components/DeleteSquadConfirm";
 import { useSquad } from "@/shared/providers/SquadContext";
+import type { Squad } from "@/types/squad";
 
 export function DashboardView() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const joinCode = searchParams.get("join");
 
-  const { squads, addSquad, joinSquad, isMe } = useSquad();
+  const { squads, addSquad, deleteSquad, joinSquad, isMe } = useSquad();
   const [dismissed, setDismissed] = useState(false);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [squadToDelete, setSquadToDelete] = useState<Squad | null>(null);
 
   const pendingJoin = useMemo(() => {
     if (!joinCode || dismissed) return null;
@@ -83,6 +86,7 @@ export function DashboardView() {
                 router.push(`/workspace/${id}`);
               }
             }}
+            onDeleteSquad={(squad) => isMe(squad.createdBy) && setSquadToDelete(squad)}
           />
         </motion.div>
       ) : (
@@ -167,6 +171,17 @@ export function DashboardView() {
           </div>
         )}
       </AnimatePresence>
+
+      {squadToDelete && (
+        <DeleteSquadConfirm
+          squadName={squadToDelete.name}
+          onCancel={() => setSquadToDelete(null)}
+          onConfirm={async () => {
+            await deleteSquad(squadToDelete.id);
+            setSquadToDelete(null);
+          }}
+        />
+      )}
     </div>
   );
 }

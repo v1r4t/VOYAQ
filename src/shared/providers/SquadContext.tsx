@@ -28,6 +28,7 @@ interface SquadContextValue {
   updateSquad: (squad: Squad) => void;
   updateMember: (squadId: string, memberId: string, updates: Partial<SquadMember>) => void;
   addSquad: (squad: Squad) => Promise<Squad>;
+  deleteSquad: (id: string) => Promise<void>;
   joinSquad: (inviteCode: string) => Promise<{ squadId?: string; error?: string }>;
   retryFailedMutations: () => Promise<void>;
   toast: string | null;
@@ -323,6 +324,24 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const deleteSquad = useCallback(
+    async (id: string): Promise<void> => {
+      const repo = repoRef.current;
+      if (!repo) throw new Error("Repository not initialized");
+
+      try {
+        await repo.deleteSquad(id);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete squad");
+        throw err;
+      }
+
+      setSquads((prev) => prev.filter((s) => s.id !== id));
+      previousRef.current.delete(id);
+    },
+    [showToast],
+  );
+
   const joinSquad = useCallback(
     async (inviteCode: string): Promise<{ squadId?: string; error?: string }> => {
       const repo = repoRef.current;
@@ -360,6 +379,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         updateSquad,
         updateMember,
         addSquad,
+        deleteSquad,
         joinSquad,
         retryFailedMutations,
         toast,

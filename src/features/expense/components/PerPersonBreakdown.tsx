@@ -5,6 +5,7 @@ import { Pencil, Check, X, Smartphone } from "lucide-react";
 import type { ExpenseSummary } from "@/types/expense";
 import type { SquadMember } from "@/types/squad";
 import { formatRupee } from "@/utils/currency";
+import { useAuth } from "@/shared/providers/AuthContext";
 
 interface PerPersonBreakdownProps {
   members: SquadMember[];
@@ -14,6 +15,8 @@ interface PerPersonBreakdownProps {
 }
 
 export function PerPersonBreakdown({ members, summary, squadId, updateMember }: PerPersonBreakdownProps) {
+  const { user } = useAuth();
+  const currentUserId = user?.id ?? null;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [upiValue, setUpiValue] = useState("");
 
@@ -41,6 +44,7 @@ export function PerPersonBreakdown({ members, summary, squadId, updateMember }: 
         const isOwed = balance > 0;
         const isEven = Math.abs(balance) < 1;
         const isEditing = editingId === m.id;
+        const isMe = m.id === "me" || m.id === currentUserId;
 
         return (
           <div
@@ -84,13 +88,15 @@ export function PerPersonBreakdown({ members, summary, squadId, updateMember }: 
                         {m.upiId}
                       </span>
                     ) : null}
-                    <button
-                      onClick={() => startEdit(m)}
-                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded text-ink-muted/40 hover:text-ink hover:bg-ink/5 transition-colors"
-                      title={m.upiId ? "Edit UPI ID" : "Set UPI ID"}
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
+                    {isMe && (
+                      <button
+                        onClick={() => startEdit(m)}
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded text-ink-muted/40 hover:text-ink hover:bg-ink/5 transition-colors"
+                        title={m.upiId ? "Edit UPI ID" : "Set UPI ID"}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

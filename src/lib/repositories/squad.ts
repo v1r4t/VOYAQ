@@ -112,7 +112,7 @@ export class SquadRepository {
 
     const { data: rows, error } = await this.supabase
       .from("squads")
-      .select("*, squad_members(*), destinations(*), destination_votes(*), budget_preferences(*), date_proposals(*), polls(*, poll_options(*, poll_votes(*)))")
+      .select("*, squad_members(*, profiles(display_name, avatar_color)), destinations(*), destination_votes(*), budget_preferences(*), date_proposals(*), polls(*, poll_options(*, poll_votes(*)))")
       .in("id", ids);
 
     if (error) throw new Error(error.message);
@@ -128,7 +128,7 @@ export class SquadRepository {
       Promise.resolve(
         this.supabase
           .from("squads")
-          .select("*, squad_members(*), destinations(*), destination_votes(*), budget_preferences(*), date_proposals(*), polls(*, poll_options(*, poll_votes(*)))")
+          .select("*, squad_members(*, profiles(display_name, avatar_color)), destinations(*), destination_votes(*), budget_preferences(*), date_proposals(*), polls(*, poll_options(*, poll_votes(*)))")
           .eq("id", id)
           .single(),
       )
@@ -146,7 +146,7 @@ export class SquadRepository {
 
     const { data: row, error } = await this.supabase
       .from("squads")
-      .select("*, squad_members(*), destinations(*), destination_votes(*), budget_preferences(*), date_proposals(*), polls(*, poll_options(*, poll_votes(*)))")
+      .select("*, squad_members(*, profiles(display_name, avatar_color)), destinations(*), destination_votes(*), budget_preferences(*), date_proposals(*), polls(*, poll_options(*, poll_votes(*)))")
       .eq("id", id)
       .single();
 
@@ -678,16 +678,20 @@ function parseJson<T>(value: unknown, fallback: T): T {
   return value as T;
 }
 
-function mapRowToSquad(row: Record<string, unknown>): Squad {
-  const members: SquadMember[] = ((row.squad_members as Record<string, unknown>[]) ?? []).map((m: Record<string, unknown>) => ({
-    id: m.profile_id as string,
-    name: m.display_name as string || "Member",
-    initial: (m.display_name as string || "M").charAt(0).toUpperCase(),
-    color: "bg-accent",
-    verified: (m.verified as boolean) ?? false,
-    joinedAt: m.joined_at as string || new Date().toISOString(),
-    upiId: (m.upi_id as string | undefined) || undefined,
-  }));
+export function mapRowToSquad(row: Record<string, unknown>): Squad {
+  const members: SquadMember[] = ((row.squad_members as Record<string, unknown>[]) ?? []).map((m: Record<string, unknown>) => {
+    const profile = (m.profiles as Record<string, unknown> | undefined) ?? {};
+    const displayName = (profile.display_name as string | undefined) || (m.display_name as string | undefined) || "";
+    return {
+      id: m.profile_id as string,
+      name: displayName || "Member",
+      initial: (displayName || "M").charAt(0).toUpperCase(),
+      color: (profile.avatar_color as string | undefined) || "bg-accent",
+      verified: (m.verified as boolean) ?? false,
+      joinedAt: m.joined_at as string || new Date().toISOString(),
+      upiId: (m.upi_id as string | undefined) || undefined,
+    };
+  });
 
   const storedDateProposals = parseJson<DateProposal[] | null>(row.date_proposals_json, null);
   const storedPolls = parseJson<Poll[] | null>(row.polls_json, null);

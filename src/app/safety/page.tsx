@@ -1,5 +1,26 @@
+import type { Metadata } from "next";
 import { LandingHeader } from "@/features/landing/components/LandingHeader";
 import { SafetyContent } from "@/features/safety/components/SafetyContent";
+
+export const metadata: Metadata = {
+  title: "Travel Safety on VOYAQ",
+  description:
+    "Safety built into VOYAQ: age gates, parent consent, verified profiles, data privacy, trip visibility controls, and reporting & moderation.",
+  alternates: { canonical: "/safety" },
+  openGraph: {
+    title: "Travel Safety on VOYAQ | VOYAQ",
+    description:
+      "Age gates, parent consent, verified profiles, data privacy, trip visibility controls, and reporting.",
+    images: [
+      {
+        url: "https://voyaq.app/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "VOYAQ — Plan trips. Together.",
+      },
+    ],
+  },
+};
 
 export default function SafetyPage() {
   return (

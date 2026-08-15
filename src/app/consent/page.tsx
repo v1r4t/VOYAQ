@@ -31,9 +31,9 @@ function ConsentContent({ code }: { code: string }) {
               <X className="w-8 h-8 text-white" />
             )}
           </div>
-          <p className="font-display text-2xl font-bold text-ink">
+          <h1 className="font-display text-2xl font-bold text-ink">
             {decided === "approved" ? "Trip Approved" : "Trip Rejected"}
-          </p>
+          </h1>
           <p className="font-heading text-sm text-ink-muted">
             {decided === "approved"
               ? "The squad has been notified. Have a safe trip!"
@@ -58,9 +58,9 @@ function ConsentContent({ code }: { code: string }) {
         className="brut-card w-full max-w-md space-y-6"
       >
         <div className="text-center space-y-2">
-          <p className="font-display text-2xl font-bold text-ink">
+          <h1 className="font-display text-2xl font-bold text-ink">
             Trip Consent Request
-          </p>
+          </h1>
           <p className="font-heading text-sm text-ink-muted">
             A guardian approval is needed for this trip.
           </p>

@@ -17,36 +17,9 @@ export function StateNews({ state }: StateNewsProps) {
       Promise.resolve().then(() => setLoading(false));
       return;
     }
-    const q = encodeURIComponent(`${state} India travel tourism`);
-    fetch(
-      `https://news.google.com/rss/search?q=${q}&hl=en-IN&gl=IN&ceid=IN:en`,
-    )
-      .then((r) => r.text())
-      .then((xml) => {
-        const items: IntelArticle[] = [];
-        const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
-        let match;
-        while ((match = itemRegex.exec(xml)) !== null) {
-          const item = match[1];
-          const title = item.match(/<title>(.*?)<\/title>/)?.[1] ?? "";
-          const link = item.match(/<link>(.*?)<\/link>/)?.[1] ?? "";
-          const pubDate = item.match(/<pubDate>(.*?)<\/pubDate>/)?.[1] ?? "";
-          const desc = item
-            .replace(/<[^>]+>/g, "")
-            .substring(0, 200)
-            .trim();
-          if (title && link) {
-            items.push({
-              title: title.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'"),
-              source: link ? new URL(link).hostname.replace("www.", "") : "",
-              url: link.replace(/&amp;/g, "&"),
-              publishedAt: pubDate,
-              snippet: desc.substring(0, 150),
-            });
-          }
-        }
-        setArticles(items.slice(0, 10));
-      })
+    fetch(`/api/news?state=${encodeURIComponent(state)}`)
+      .then((r) => r.json())
+      .then((data) => setArticles(data.articles ?? []))
       .catch(() => setArticles([]))
       .finally(() => setLoading(false));
   }, [state]);

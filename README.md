@@ -78,7 +78,6 @@ Scroll-driven story mode with 4 interactive demo stages: The Chaos → Destinati
 | **Styling** | [Tailwind CSS 3](https://tailwindcss.com/) with custom `brut` design tokens |
 | **Animation** | [Framer Motion 12](https://www.framer.com/motion/) |
 | **Icons** | [Lucide React](https://lucide.dev/) |
-| **Validation** | [Zod 4](https://zod.dev/) |
 | **Testing** | [Vitest 4](https://vitest.dev/) + [Testing Library](https://testing-library.com/) + [jsdom](https://github.com/jsdom/jsdom) |
 | **E2E** | [Playwright](https://playwright.dev/) |
 | **Database** | [Supabase](https://supabase.com/) (PostgreSQL + Auth + Realtime) |
@@ -159,17 +158,19 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for full details.
 
 ## Testing
 
-**175 tests** across **17 test files**. Tests are co-located with source files in `__tests__/` directories.
+**170 tests** across **20 test files**. Tests are co-located with source files in `__tests__/` directories.
 
 | Area | Tests |
 |---|---|
-| Workspace tabs (squad, destinations, dates, budget, polls) | 55 |
-| Trip view (stats, status, countdown, cancel/rebook) | 18 |
+| Workspace tabs (squad, destinations, dates, budget, polls, summary) | 62 |
+| Destination Hub (loading, empty, error, retry, data states) | 20 |
 | Dashboard (squad card, grid, create modal, avatar dropdown) | 19 |
-| Destination Hub (loading, empty, error, retry, data states) | 18 |
-| Utility functions (trip-utils, schemas, useAuthSteps) | 54 |
-| Schema validation (Zod) | 27 |
-| `useFetch` hook | 4 |
+| Trip view (stats, status, countdown, cancel/rebook) | 15 |
+| Repositories (squad sync/join) | 23 |
+| Utility functions (trip-utils, useFetch, generic utils) | 16 |
+| Auth flow | 6 |
+| Expense tracker | 5 |
+| `/api/news` route (RSS parsing + caching) | 4 |
 
 ---
 
@@ -221,7 +222,7 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for Vercel setup, environment configuration
 - [x] Real API integration (weather, places, events, safety, transport, budget, AI)
 - [ ] Internationalization
 - [ ] Beta testing
-- [ ] Expense sharing & settlement
+- [x] Expense sharing & settlement
 
 ---
 

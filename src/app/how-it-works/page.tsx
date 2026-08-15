@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { LandingHeader } from "@/features/landing/components/LandingHeader";
 import { InteractiveDemo } from "@/features/demo/components/InteractiveDemo";
 import { ComparisonTable } from "@/features/how-it-works/components/ComparisonTable";
@@ -6,10 +7,43 @@ import { RealScenarios } from "@/features/how-it-works/components/RealScenarios"
 import { FAQ } from "@/features/how-it-works/components/FAQ";
 import { SafetyLink } from "@/features/how-it-works/components/SafetyLink";
 import { DualCTA } from "@/features/landing/components/DualCTA";
+import { JsonLd } from "@/shared/components/JsonLd";
+import { faqs } from "@/features/how-it-works/data/faqs";
+
+export const metadata: Metadata = {
+  title: "How VOYAQ Works",
+  description:
+    "How VOYAQ works: vote on destinations, align budgets, lock dates, and auto-build itineraries as a squad. Compare against manual planning, sharing and export options, and FAQs.",
+  alternates: { canonical: "/how-it-works" },
+  openGraph: {
+    title: "How VOYAQ Works | VOYAQ",
+    description:
+      "Vote on destinations, align budgets, lock dates, and auto-build itineraries as a squad.",
+    images: [
+      {
+        url: "https://voyaq.app/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "VOYAQ — Plan trips. Together.",
+      },
+    ],
+  },
+};
+
+export const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
+};
 
 export default function HowItWorks() {
   return (
     <>
+      <JsonLd data={faqJsonLd} />
       <div className="pt-4 px-4 max-w-[1200px] mx-auto w-full">
         <LandingHeader />
       </div>

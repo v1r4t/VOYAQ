@@ -6,6 +6,7 @@ import { SquadProvider } from "@/shared/providers/SquadContext";
 import { AuthProvider } from "@/shared/providers/AuthContext";
 import { AnalyticsProvider } from "@/shared/providers/AnalyticsProvider";
 import { GlobalToast } from "@/shared/components/GlobalToast";
+import { JsonLd } from "@/shared/components/JsonLd";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -45,17 +46,27 @@ export const metadata: Metadata = {
     title: "VOYAQ — Plan trips. Together.",
     description:
       "Collaborative group travel planner for Indian students. Budget, vote, and build itineraries as a squad.",
+    images: [
+      {
+        url: "https://voyaq.app/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "VOYAQ — Plan trips. Together.",
+      },
+    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     site: "@voyaqapp",
     creator: "@voyaqapp",
     title: "VOYAQ — Plan trips. Together.",
     description:
       "Collaborative group travel planner for Indian students. Budget, vote, and build itineraries as a squad.",
+    images: ["https://voyaq.app/og-image.png"],
   },
   icons: {
     icon: "/icon.svg",
+    apple: "/icon-180x180.png",
   },
   manifest: "/manifest.json",
 };
@@ -77,11 +88,25 @@ export default function RootLayout({
         className={`${spaceGrotesk.variable} ${syne.variable} ${jetbrainsMono.variable} antialiased`}
         suppressHydrationWarning
       >
-        <Script
-          id="clean-bis"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `(function(){function c(){var a=document.querySelectorAll("[bis_skin_checked]");for(var b=0;b<a.length;b++){a[b].removeAttribute("bis_skin_checked")}}var d=new MutationObserver(c);d.observe(document.documentElement,{attributes:!0,subtree:!0,attributeFilter:["bis_skin_checked"]});document.readyState==="loading"?document.addEventListener("DOMContentLoaded",c):c()})()`,
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "Organization",
+                name: "VOYAQ",
+                url: "https://voyaq.app",
+                logo: "https://voyaq.app/icon.svg",
+                sameAs: ["https://twitter.com/voyaqapp"],
+              },
+              {
+                "@type": "WebSite",
+                name: "VOYAQ",
+                url: "https://voyaq.app",
+                description:
+                  "Collaborative group travel planner for Indian students. Budget, vote, and build itineraries as a squad.",
+              },
+            ],
           }}
         />
         <Script

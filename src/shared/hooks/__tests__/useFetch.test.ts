@@ -3,12 +3,13 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { useFetch } from "../useFetch";
 
 describe("useFetch", () => {
-  it("starts in loading state", () => {
+  it("starts in loading state", async () => {
     const fetcher = vi.fn(() => Promise.resolve(["item"]));
     const { result } = renderHook(() => useFetch(fetcher, []));
     expect(result.current.loading).toBe(true);
     expect(result.current.data).toBeNull();
     expect(result.current.error).toBeNull();
+    await waitFor(() => expect(result.current.loading).toBe(false));
   });
 
   it("sets data on successful fetch", async () => {

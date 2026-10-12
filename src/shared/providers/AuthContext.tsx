@@ -43,6 +43,35 @@ function clearDevUser() {
   }
 }
 
+/**
+ * Purges every client-side cache that could hold another user's data on a
+ * shared device. Collect keys first so removing while iterating is safe, and
+ * clear the Cache Storage API when it is available.
+ */
+async function clearClientCaches(): Promise<void> {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith("voyaq_")) keys.push(key);
+    }
+    for (const key of keys) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // localStorage not available
+  }
+
+  if (typeof caches !== "undefined") {
+    try {
+      const cacheKeys = await caches.keys();
+      await Promise.all(cacheKeys.map((key) => caches.delete(key)));
+    } catch {
+      // Cache Storage not available
+    }
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -88,6 +117,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // SIGNED_OUT / TOKEN_REFRESHED with a null session — clear stale state.
         setSession(null);
         setUser(null);
+        // Only a real sign-out should purge caches; not the dev-auth path.
+        if (_event === "SIGNED_OUT") {
+          void clearClientCaches();
+        }
       }
       setLoading(false);
     });
@@ -135,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabase = createClient();
     await supabase.auth.signOut();
     clearDevUser();
+    await clearClientCaches();
     setUser(null);
     setSession(null);
   };

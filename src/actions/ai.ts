@@ -1,6 +1,6 @@
 "use server";
 
-import { memo } from "@/lib/cache";
+import { memo, allow } from "@/lib/cache";
 import { getDestinationCoords } from "@/constants/destinations";
 import { wmoToCondition } from "@/utils/weather";
 import type { AISuggestion } from "@/types/destination";
@@ -68,6 +68,146 @@ function sanitizeSuggestions(input: unknown): AISuggestion[] | null {
   return out.length > 0 ? out : null;
 }
 
+// ─── Request throttling ────────────────────────────────
+
+const AI_THROTTLE_LIMIT = 30;
+const AI_THROTTLE_WINDOW_MS = 60 * 1000;
+
+function aiThrottleKey(action: string, destination: string): string {
+  return `ai:throttle:${action}:${destination.toLowerCase().trim()}`;
+}
+
+// ─── Runtime validation of LLM output ──────────────────
+
+const VALID_ENTRY_CATEGORIES = new Set<ItineraryEntry["category"]>([
+  "food",
+  "transport",
+  "activity",
+  "sightseeing",
+  "rest",
+  "travel",
+]);
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+function sanitizeItinerary(input: unknown): ItineraryResponse | null {
+  if (typeof input !== "object" || input === null) return null;
+  const obj = input as Record<string, unknown>;
+  if (typeof obj.destination !== "string" || !Array.isArray(obj.days)) return null;
+
+  const days: ItineraryDay[] = [];
+  for (const rawDay of obj.days) {
+    if (typeof rawDay !== "object" || rawDay === null) continue;
+    const d = rawDay as Record<string, unknown>;
+    const dayNum = toFiniteNumber(d.day);
+    if (dayNum === null || typeof d.title !== "string" || !Array.isArray(d.entries)) continue;
+
+    const entries: ItineraryEntry[] = [];
+    for (const rawEntry of d.entries) {
+      if (typeof rawEntry !== "object" || rawEntry === null) continue;
+      const e = rawEntry as Record<string, unknown>;
+      const cost = toFiniteNumber(e.estimatedCost);
+      if (typeof e.activity !== "string" || typeof e.category !== "string" || cost === null) continue;
+      const category = VALID_ENTRY_CATEGORIES.has(e.category as ItineraryEntry["category"])
+        ? (e.category as ItineraryEntry["category"])
+        : "activity";
+      entries.push({
+        time: typeof e.time === "string" ? e.time : "",
+        activity: e.activity,
+        description: typeof e.description === "string" ? e.description : "",
+        category,
+        estimatedCost: cost,
+        location: typeof e.location === "string" ? e.location : undefined,
+      });
+    }
+    if (entries.length === 0) continue;
+
+    days.push({
+      day: dayNum,
+      date: typeof d.date === "string" ? d.date : "",
+      title: d.title,
+      entries,
+      dailyBudget: toFiniteNumber(d.dailyBudget) ?? 0,
+      tips: Array.isArray(d.tips) ? d.tips.filter((t): t is string => typeof t === "string") : [],
+    });
+  }
+
+  if (days.length === 0) return null;
+
+  return {
+    destination: obj.destination,
+    totalBudget: toFiniteNumber(obj.totalBudget) ?? 0,
+    days,
+    totalEstimatedCost: toFiniteNumber(obj.totalEstimatedCost) ?? 0,
+    generatedAt: typeof obj.generatedAt === "string" ? obj.generatedAt : new Date().toISOString(),
+  };
+}
+
+function sanitizeBudgetAllocation(input: unknown): AIBudgetAllocation | null {
+  if (typeof input !== "object" || input === null) return null;
+  const b = input as Record<string, unknown>;
+  const stay = toFiniteNumber(b.stay);
+  const food = toFiniteNumber(b.food);
+  const transport = toFiniteNumber(b.transport);
+  const activities = toFiniteNumber(b.activities);
+  const buffer = toFiniteNumber(b.buffer);
+  if (stay === null || food === null || transport === null || activities === null || buffer === null) {
+    return null;
+  }
+  return {
+    stay,
+    stayPct: toFiniteNumber(b.stayPct) ?? 0,
+    food,
+    foodPct: toFiniteNumber(b.foodPct) ?? 0,
+    transport,
+    transportPct: toFiniteNumber(b.transportPct) ?? 0,
+    activities,
+    activitiesPct: toFiniteNumber(b.activitiesPct) ?? 0,
+    buffer,
+    bufferPct: toFiniteNumber(b.bufferPct) ?? 0,
+    total: toFiniteNumber(b.total) ?? stay + food + transport + activities + buffer,
+    reasoning: typeof b.reasoning === "string" ? b.reasoning : "",
+  };
+}
+
+const VALID_EVENT_UPDATE_TYPES = new Set<EventDrivenUpdate["type"]>(["weather_alert", "festival_alert", "advisory"]);
+const VALID_EVENT_SEVERITIES = new Set<EventDrivenUpdate["severity"]>(["info", "warning", "critical"]);
+
+function sanitizeEventUpdates(input: unknown): { destination: string; updates: EventDrivenUpdate[] } | null {
+  if (typeof input !== "object" || input === null) return null;
+  const obj = input as Record<string, unknown>;
+  if (!Array.isArray(obj.updates)) return null;
+
+  const updates: EventDrivenUpdate[] = [];
+  for (const rawUpdate of obj.updates) {
+    if (typeof rawUpdate !== "object" || rawUpdate === null) continue;
+    const u = rawUpdate as Record<string, unknown>;
+    if (typeof u.type !== "string" || typeof u.title !== "string" || typeof u.description !== "string") continue;
+    updates.push({
+      type: VALID_EVENT_UPDATE_TYPES.has(u.type as EventDrivenUpdate["type"])
+        ? (u.type as EventDrivenUpdate["type"])
+        : "advisory",
+      title: u.title,
+      description: u.description,
+      originalPlan: typeof u.originalPlan === "string" ? u.originalPlan : "",
+      adjustedSuggestion: typeof u.adjustedSuggestion === "string" ? u.adjustedSuggestion : "",
+      severity: VALID_EVENT_SEVERITIES.has(u.severity as EventDrivenUpdate["severity"])
+        ? (u.severity as EventDrivenUpdate["severity"])
+        : "info",
+      affectedDay: toFiniteNumber(u.affectedDay) ?? undefined,
+    });
+  }
+
+  return { destination: typeof obj.destination === "string" ? obj.destination : "", updates };
+}
+
 // ─── Suggest ───────────────────────────────────────────
 
 function getFallbackSuggestions(destination: string, budget?: number): AISuggestion[] {
@@ -89,6 +229,14 @@ export async function getAISuggestions(options: {
 }): Promise<{ suggestions: AISuggestion[]; isFallback?: boolean }> {
   const { destination, budget, dates, preferences } = options;
   if (!destination) throw new Error("Missing 'destination'");
+
+  if (!getDestinationCoords(destination)) {
+    return { suggestions: getFallbackSuggestions(destination, budget), isFallback: true };
+  }
+
+  if (!allow(aiThrottleKey("suggestions", destination), AI_THROTTLE_LIMIT, AI_THROTTLE_WINDOW_MS)) {
+    return { suggestions: getFallbackSuggestions(destination, budget), isFallback: true };
+  }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -159,6 +307,16 @@ function getFallbackItinerary(destination: string, daysCount: number, budget: nu
   return days;
 }
 
+function fallbackItineraryResponse(dest: string, budget: number, daysCount: number): ItineraryResponse {
+  return {
+    destination: dest,
+    totalBudget: budget,
+    days: getFallbackItinerary(dest, daysCount, budget),
+    totalEstimatedCost: budget,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
 export async function getItinerary(dest: string, startDate: string, endDate: string, budgetRaw?: string): Promise<ItineraryResponse> {
   if (!dest || !startDate || !endDate) throw new Error("Missing required parameters: dest, start, end");
   const budget = budgetRaw ? parseInt(budgetRaw, 10) : 5000;
@@ -167,9 +325,15 @@ export async function getItinerary(dest: string, startDate: string, endDate: str
   if (isNaN(start.getTime()) || isNaN(end.getTime())) throw new Error("Invalid date format");
   const daysCount = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1);
 
+  if (!getDestinationCoords(dest)) return fallbackItineraryResponse(dest, budget, daysCount);
+
+  if (!allow(aiThrottleKey("itinerary", dest), AI_THROTTLE_LIMIT, AI_THROTTLE_WINDOW_MS)) {
+    return fallbackItineraryResponse(dest, budget, daysCount);
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return { destination: dest, totalBudget: budget, days: getFallbackItinerary(dest, daysCount, budget), totalEstimatedCost: budget, generatedAt: new Date().toISOString() };
+    return fallbackItineraryResponse(dest, budget, daysCount);
   }
 
   const cacheKey = `ai:itinerary:${dest}:${startDate}:${endDate}:${budget}`;
@@ -225,11 +389,11 @@ Rules:
 
     const text = await callGemini(prompt, 4096);
     if (!text) {
-      return { destination: dest, totalBudget: budget, days: getFallbackItinerary(dest, daysCount, budget), totalEstimatedCost: budget, generatedAt: new Date().toISOString() };
+      return fallbackItineraryResponse(dest, budget, daysCount);
     }
-    const itinerary = parseJSON<ItineraryResponse>(text);
+    const itinerary = sanitizeItinerary(parseJSON<unknown>(text));
     if (!itinerary) {
-      return { destination: dest, totalBudget: budget, days: getFallbackItinerary(dest, daysCount, budget), totalEstimatedCost: budget, generatedAt: new Date().toISOString() };
+      return fallbackItineraryResponse(dest, budget, daysCount);
     }
     return itinerary;
   });
@@ -253,6 +417,12 @@ export async function getBudgetAllocation(dest: string, budgetRaw: string): Prom
   if (!dest || !budgetRaw) throw new Error("Missing required parameters: dest, budget");
   const totalBudget = parseInt(budgetRaw, 10);
   if (isNaN(totalBudget) || totalBudget <= 0) throw new Error("Invalid budget value");
+
+  if (!getDestinationCoords(dest)) return getFallbackAllocation(totalBudget);
+
+  if (!allow(aiThrottleKey("budget", dest), AI_THROTTLE_LIMIT, AI_THROTTLE_WINDOW_MS)) {
+    return getFallbackAllocation(totalBudget);
+  }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return getFallbackAllocation(totalBudget);
@@ -293,7 +463,7 @@ Rules:
 
     const text = await callGemini(prompt, 1024);
     if (!text) return getFallbackAllocation(totalBudget);
-    const allocation = parseJSON<AIBudgetAllocation>(text);
+    const allocation = sanitizeBudgetAllocation(parseJSON<unknown>(text));
     if (!allocation) return getFallbackAllocation(totalBudget);
     return allocation;
   });
@@ -320,36 +490,40 @@ function getFallbackEventUpdates(destination: string): { destination: string; up
 export async function getEventUpdates(dest: string, startDate?: string, endDate?: string): Promise<{ destination: string; updates: EventDrivenUpdate[] }> {
   if (!dest) throw new Error("Missing required parameter: dest");
 
+  const coords = getDestinationCoords(dest);
+  if (!coords) return getFallbackEventUpdates(dest);
+
+  if (!allow(aiThrottleKey("events", dest), AI_THROTTLE_LIMIT, AI_THROTTLE_WINDOW_MS)) {
+    return getFallbackEventUpdates(dest);
+  }
+
   let weatherData: { current?: { temp: number; condition: string }; forecast?: Array<{ date: string; condition: string; tempHigh: number; tempLow: number }> } = {};
   let eventsData: Array<{ name: string; date: string; category: string; description: string }> = [];
-  const coords = getDestinationCoords(dest);
 
-  if (coords) {
-    try {
-      const weatherRes = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=5&timezone=auto`,
-      );
-      if (weatherRes.ok) {
-        const wd = await weatherRes.json();
-        weatherData.forecast = wd.daily?.time?.map((date: string, i: number) => ({
-          date,
-          condition: wmoToCondition(wd.daily.weather_code?.[i] ?? 0),
-          tempHigh: Math.round(wd.daily.temperature_2m_max[i]),
-          tempLow: Math.round(wd.daily.temperature_2m_min[i]),
-        }));
-        weatherData.current = wd.current ? { temp: Math.round(wd.current.temperature_2m), condition: wmoToCondition(wd.current?.weather_code ?? 0) } : undefined;
+  try {
+    const weatherRes = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=5&timezone=auto`,
+    );
+    if (weatherRes.ok) {
+      const wd = await weatherRes.json();
+      weatherData.forecast = wd.daily?.time?.map((date: string, i: number) => ({
+        date,
+        condition: wmoToCondition(wd.daily.weather_code?.[i] ?? 0),
+        tempHigh: Math.round(wd.daily.temperature_2m_max[i]),
+        tempLow: Math.round(wd.daily.temperature_2m_min[i]),
+      }));
+      weatherData.current = wd.current ? { temp: Math.round(wd.current.temperature_2m), condition: wmoToCondition(wd.current?.weather_code ?? 0) } : undefined;
+    }
+  } catch { /* continue */ }
+  try {
+    const eventsRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(dest)}`);
+    if (eventsRes.ok) {
+      const ed = await eventsRes.json();
+      if (ed.extract) {
+        eventsData = [{ name: `About ${dest}`, date: startDate || "ongoing", category: "local", description: ed.extract.substring(0, 300) }];
       }
-    } catch { /* continue */ }
-    try {
-      const eventsRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(dest)}`);
-      if (eventsRes.ok) {
-        const ed = await eventsRes.json();
-        if (ed.extract) {
-          eventsData = [{ name: `About ${dest}`, date: startDate || "ongoing", category: "local", description: ed.extract.substring(0, 300) }];
-        }
-      }
-    } catch { /* continue */ }
-  }
+    }
+  } catch { /* continue */ }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return getFallbackEventUpdates(dest);
@@ -397,7 +571,7 @@ Rules:
 
   const text = await callGemini(prompt, 2048);
   if (!text) return getFallbackEventUpdates(dest);
-  const result = parseJSON<{ destination: string; updates: EventDrivenUpdate[] }>(text);
+  const result = sanitizeEventUpdates(parseJSON<unknown>(text));
   if (!result) return getFallbackEventUpdates(dest);
   return result;
 }

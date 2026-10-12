@@ -1,4 +1,4 @@
-const CACHE = "voyaq-v5";
+const CACHE = "voyaq-v6";
 const STATIC_PATHS = ["/icon.svg", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
@@ -21,6 +21,9 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Never intercept API traffic — it must always hit the network.
+  if (url.pathname.startsWith("/api/")) return;
 
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(cacheFirst(request));
@@ -46,7 +49,8 @@ async function cacheFirst(request) {
     }
     return res;
   } catch {
-    return caches.match("/offline");
+    // Do not serve the offline HTML shell for JS/CSS/asset requests.
+    return Response.error();
   }
 }
 

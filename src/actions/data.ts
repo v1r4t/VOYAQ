@@ -302,12 +302,17 @@ function getCostTier(amenityCount: number): "budget" | "mid" | "premium" {
   return "premium";
 }
 
+function requireDestinationCoords(dest: string) {
+  const coords = getDestinationCoords(dest);
+  if (!coords) throw new Error(`Unknown destination: ${dest}`);
+  return coords;
+}
+
 // ─── Actions ───────────────────────────────────────────
 
 export async function getWeather(dest: string) {
+  const coords = requireDestinationCoords(dest);
   return memo(`weather:${dest}`, 15 * 60 * 1000, async () => {
-    const coords = getDestinationCoords(dest);
-    if (!coords) throw new Error(`Unknown destination: ${dest}`);
     const res = await fetch(
       `https://api.open-meteo.com/v1/forecast` +
         `?latitude=${coords.lat}` +
@@ -350,9 +355,8 @@ export async function getPlaces(
   dest: string,
   type: "food" | "attractions" = "attractions",
 ): Promise<{ items?: FoodItem[]; attractions?: Attraction[] }> {
+  const coords = requireDestinationCoords(dest);
   return memo(`places:${dest}:${type}`, 30 * 60 * 1000, async () => {
-    const coords = getDestinationCoords(dest);
-    if (!coords) throw new Error(`Unknown destination: ${dest}`);
     const radius = 5000;
     const query = type === "food"
       ? `[out:json][timeout:20];(node["amenity"="restaurant"](around:${radius},${coords.lat},${coords.lon});node["amenity"="cafe"](around:${radius},${coords.lat},${coords.lon}););out body;`
@@ -380,11 +384,10 @@ export async function getPlaces(
 }
 
 export async function getTransport(dest: string) {
+  const coords = requireDestinationCoords(dest);
   return memo(`transport:${dest}`, 30 * 60 * 1000, async () => {
-    const coords = getDestinationCoords(dest);
-    if (!coords) throw new Error(`Unknown destination: ${dest}`);
     const key = dest.toLowerCase().trim();
-    const state = coords?.state ?? "";
+    const state = coords.state;
     const radius = 8000;
     const destType = getDestinationType(key, state);
     let airports: string[] = [];
@@ -423,11 +426,10 @@ export async function getTransport(dest: string) {
 }
 
 export async function getSafety(dest: string) {
+  const coords = requireDestinationCoords(dest);
   return memo(`safety:${dest}`, 30 * 60 * 1000, async () => {
-    const coords = getDestinationCoords(dest);
-    if (!coords) throw new Error(`Unknown destination: ${dest}`);
     const key = dest.toLowerCase().trim();
-    const state = coords?.state ?? "";
+    const state = coords.state;
     const radius = 8000;
     let hospitals: string[] = [];
     try {

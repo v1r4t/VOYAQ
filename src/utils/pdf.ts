@@ -9,8 +9,14 @@ interface PdfData {
   emergencyInfo?: { police: string; ambulance: string; fire: string; nearestHospital: string } | null;
 }
 
-function esc(str: string): string {
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function esc(value: unknown): string {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/`/g, "&#96;");
 }
 
 export async function generateTripPdf(data: PdfData): Promise<void> {
@@ -77,17 +83,17 @@ export async function generateTripPdf(data: PdfData): Promise<void> {
           <div style="margin-bottom: 16px; border: 1px solid #e0ddd7; border-radius: 8px; padding: 12px 16px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
               <span style="font-size: 14px; font-weight: 700;">
-                Day ${day.day} — ${day.title}
+                Day ${esc(day.day)} — ${esc(day.title)}
               </span>
-              <span style="font-size: 12px; color: #888;">${day.date}</span>
+              <span style="font-size: 12px; color: #888;">${esc(day.date)}</span>
             </div>
             <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
               ${day.entries.map((entry) => `
                 <tr>
-                  <td style="padding: 4px 8px 4px 0; width: 60px; font-weight: 600; vertical-align: top;">${entry.time}</td>
+                  <td style="padding: 4px 8px 4px 0; width: 60px; font-weight: 600; vertical-align: top;">${esc(entry.time)}</td>
                   <td style="padding: 4px 8px 4px 0; vertical-align: top;">
-                    <span style="font-weight: 600;">${entry.activity}</span>
-                    <span style="color: #888; display: block;">${entry.description}</span>
+                    <span style="font-weight: 600;">${esc(entry.activity)}</span>
+                    <span style="color: #888; display: block;">${esc(entry.description)}</span>
                   </td>
                   <td style="padding: 4px 0 4px 8px; text-align: right; white-space: nowrap; vertical-align: top;">${formatRupee(entry.estimatedCost)}</td>
                 </tr>
@@ -111,10 +117,10 @@ export async function generateTripPdf(data: PdfData): Promise<void> {
           Emergency Contacts
         </h3>
         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-          <tr><td style="padding: 4px 8px; font-weight: 600;">Police</td><td style="padding: 4px 8px;">${emergencyInfo.police}</td></tr>
-          <tr><td style="padding: 4px 8px; font-weight: 600;">Ambulance</td><td style="padding: 4px 8px;">${emergencyInfo.ambulance}</td></tr>
-          <tr><td style="padding: 4px 8px; font-weight: 600;">Fire</td><td style="padding: 4px 8px;">${emergencyInfo.fire}</td></tr>
-          <tr><td style="padding: 4px 8px; font-weight: 600;">Nearest Hospital</td><td style="padding: 4px 8px;">${emergencyInfo.nearestHospital}</td></tr>
+          <tr><td style="padding: 4px 8px; font-weight: 600;">Police</td><td style="padding: 4px 8px;">${esc(emergencyInfo.police)}</td></tr>
+          <tr><td style="padding: 4px 8px; font-weight: 600;">Ambulance</td><td style="padding: 4px 8px;">${esc(emergencyInfo.ambulance)}</td></tr>
+          <tr><td style="padding: 4px 8px; font-weight: 600;">Fire</td><td style="padding: 4px 8px;">${esc(emergencyInfo.fire)}</td></tr>
+          <tr><td style="padding: 4px 8px; font-weight: 600;">Nearest Hospital</td><td style="padding: 4px 8px;">${esc(emergencyInfo.nearestHospital)}</td></tr>
         </table>
       </div>
     ` : ""}
@@ -158,7 +164,8 @@ export async function generateTripPdf(data: PdfData): Promise<void> {
       heightLeft -= pageHeight;
     }
 
-    pdf.save(`VOYAQ-${squad.name.replace(/\s+/g, "-")}-Trip.pdf`);
+    const safeName = squad.name.replace(/[^a-zA-Z0-9-_]+/g, "-").replace(/^-+|-+$/g, "") || "Trip";
+    pdf.save(`VOYAQ-${safeName}-Trip.pdf`);
   } catch {
     // PDF generation failed silently
   } finally {

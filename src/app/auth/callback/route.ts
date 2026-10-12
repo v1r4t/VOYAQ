@@ -6,6 +6,12 @@ function safeRedirect(raw: string | null): string {
   if (!raw.startsWith("/")) return "/dashboard";
   // Reject protocol-relative and absolute URLs.
   if (raw.startsWith("//")) return "/dashboard";
+  // Reject backslashes (some browsers treat them as path separators) and
+  // control characters, which can be used to smuggle an open redirect.
+  if (raw.includes("\\")) return "/dashboard";
+  for (let i = 0; i < raw.length; i++) {
+    if (raw.charCodeAt(i) < 32) return "/dashboard";
+  }
   return raw;
 }
 

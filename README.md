@@ -10,7 +10,7 @@
   <a href="https://travo-sable.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-voyaq.app-000?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo"></a>
   <a href="./CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://github.com/geezdock/VOYAQ/issues"><img src="https://img.shields.io/github/issues/geezdock/VOYAQ?style=flat-square" alt="Issues"></a>
-  <img src="https://img.shields.io/badge/175_tests-passing-success?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/170_tests-passing-success?style=flat-square" alt="Tests">
 </p>
 
 <h1 align="center">VOYAQ</h1>

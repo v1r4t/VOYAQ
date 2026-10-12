@@ -159,7 +159,11 @@ export class ExpenseRepository {
 
   async removeExpense(squadId: string, id: string): Promise<void> {
     if (isUuid(squadId)) {
-      const { error } = await this.supabase.from("expenses").delete().eq("id", id);
+      const { error } = await this.supabase
+        .from("expenses")
+        .delete()
+        .eq("id", id)
+        .eq("squad_id", squadId);
       if (error) throw new Error(error.message);
     }
     const cached = loadCached(squadId).filter((e) => e.id !== id);
@@ -168,6 +172,8 @@ export class ExpenseRepository {
 
   async clearExpenses(squadId: string): Promise<void> {
     if (isUuid(squadId)) {
+      // Deletes are RLS-scoped to the caller's own rows server-side; the
+      // squad_id filter keeps the operation bounded to this squad.
       const { error } = await this.supabase
         .from("expenses")
         .delete()

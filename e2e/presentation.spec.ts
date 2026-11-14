@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 test.describe("Presentation deck", () => {
   test("serves the deck publicly at /presentation", async ({ page }) => {
@@ -134,5 +135,30 @@ test.describe("Presentation deck", () => {
       page.getByRole("link", { name: /dhruvav0308@gmail.com/i }),
     ).toHaveAttribute("href", "mailto:dhruvav0308@gmail.com");
     await expect(page.locator('#slide-16 img[src*="demo-qr.svg"]')).toBeVisible();
+  });
+
+  test("switches to document mode on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/presentation");
+    await expect(page.locator(".slide")).toHaveCount(16);
+    await expect(page.locator(".slide:visible")).toHaveCount(16);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+
+  test("prints all slides", async ({ page }) => {
+    await page.goto("/presentation");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".slide:visible")).toHaveCount(16);
+  });
+
+  test("has no critical accessibility violations", async ({ page }) => {
+    await page.goto("/presentation");
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    expect(results.violations.filter((v) => v.impact === "critical")).toEqual([]);
   });
 });

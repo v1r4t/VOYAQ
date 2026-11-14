@@ -13,6 +13,10 @@
   const notesContent = document.getElementById("notes-content");
   let current = 0;
   let lastFocused = null;
+  let documentObserver = null;
+  const documentModeQuery = window.matchMedia(
+    "(max-width: 900px), (orientation: portrait)",
+  );
 
   const pad = (value) => String(value).padStart(2, "0");
 
@@ -30,6 +34,24 @@
       slides[current]?.dataset.notes || "No notes for this slide.";
   }
 
+  function updateChrome(index) {
+    counter.textContent = `${pad(index + 1)} / ${pad(total)}`;
+    if (sectionLabel) {
+      sectionLabel.textContent =
+        slides[index].dataset.section ?? "Agency partnership";
+    }
+    document.body.dataset.activeSlide = String(index);
+    document.documentElement.style.setProperty(
+      "--progress",
+      `${((index + 1) / total) * 100}%`,
+    );
+    updateNotes();
+  }
+
+  function isDocumentMode() {
+    return document.body.dataset.mode === "document";
+  }
+
   function goTo(index, updateHash = true) {
     if (!total) return;
     const nextIndex = Math.max(0, Math.min(total - 1, Number(index) || 0));
@@ -38,23 +60,57 @@
     slides.forEach((slide, slideIndex) => {
       const active = slideIndex === nextIndex;
       slide.classList.toggle("is-active", active);
-      slide.inert = !active;
-      slide.setAttribute("aria-hidden", active ? "false" : "true");
+      if (isDocumentMode()) {
+        slide.inert = false;
+        slide.setAttribute("aria-hidden", "false");
+      } else {
+        slide.inert = !active;
+        slide.setAttribute("aria-hidden", active ? "false" : "true");
+      }
     });
 
-    counter.textContent = `${pad(nextIndex + 1)} / ${pad(total)}`;
-    if (sectionLabel) {
-      sectionLabel.textContent =
-        slides[nextIndex].dataset.section ?? "Agency partnership";
-    }
-    document.body.dataset.activeSlide = String(nextIndex);
-    document.documentElement.style.setProperty(
-      "--progress",
-      `${((nextIndex + 1) / total) * 100}%`,
-    );
-    updateNotes();
-
+    updateChrome(nextIndex);
     if (updateHash) setHash(nextIndex);
+  }
+
+  function applyMode() {
+    const isDocument = documentModeQuery.matches;
+    document.body.dataset.mode = isDocument ? "document" : "presentation";
+
+    if (isDocument) {
+      slides.forEach((slide) => {
+        slide.inert = false;
+        slide.setAttribute("aria-hidden", "false");
+      });
+    } else {
+      slides.forEach((slide, slideIndex) => {
+        const active = slideIndex === current;
+        slide.inert = !active;
+        slide.setAttribute("aria-hidden", active ? "false" : "true");
+      });
+    }
+
+    if (documentObserver) {
+      documentObserver.disconnect();
+      documentObserver = null;
+    }
+
+    if (isDocument) {
+      documentObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting || entry.intersectionRatio < 0.45) continue;
+            const index = slides.indexOf(entry.target);
+            if (index >= 0) {
+              current = index;
+              updateChrome(index);
+            }
+          }
+        },
+        { threshold: [0.45, 0.6] },
+      );
+      slides.forEach((slide) => documentObserver.observe(slide));
+    }
   }
 
   function next() {
@@ -146,7 +202,11 @@
 
       button.append(number, section, title);
       button.addEventListener("click", () => {
-        goTo(index);
+        if (isDocumentMode()) {
+          slides[index]?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          goTo(index);
+        }
         closeOverlays(false);
       });
       overviewGrid.append(button);
@@ -213,6 +273,8 @@
       return;
     }
 
+    if (isDocumentMode()) return;
+
     switch (event.key) {
       case "ArrowRight":
       case "ArrowDown":
@@ -253,7 +315,7 @@
   document.addEventListener(
     "touchstart",
     (event) => {
-      if (hasOpenOverlay() || event.touches.length !== 1) return;
+      if (isDocumentMode() || hasOpenOverlay() || event.touches.length !== 1) return;
       touchStartX = event.touches[0].clientX;
       touchStartY = event.touches[0].clientY;
     },
@@ -262,7 +324,7 @@
   document.addEventListener(
     "touchend",
     (event) => {
-      if (hasOpenOverlay() || event.changedTouches.length !== 1) return;
+      if (isDocumentMode() || hasOpenOverlay() || event.changedTouches.length !== 1) return;
       const deltaX = event.changedTouches[0].clientX - touchStartX;
       const deltaY = event.changedTouches[0].clientY - touchStartY;
       if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY)) {
@@ -287,6 +349,12 @@
   };
 
   buildOverview();
+  applyMode();
+  documentModeQuery.addEventListener?.("change", () => {
+    applyMode();
+    goTo(current, false);
+  });
+
   const initial = location.hash.match(/^#slide-(\d+)$/);
   goTo(initial ? Number(initial[1]) - 1 : 0);
 })();

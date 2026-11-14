@@ -51,17 +51,10 @@ const nextConfig = {
         destination: "/icon.svg",
         permanent: true,
       },
-    ];
-  },
-  async rewrites() {
-    return [
       {
         source: "/presentation",
         destination: "/presentation/index.html",
-      },
-      {
-        source: "/presentation/",
-        destination: "/presentation/index.html",
+        permanent: false,
       },
     ];
   },

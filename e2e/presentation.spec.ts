@@ -83,4 +83,15 @@ test.describe("Presentation deck", () => {
       expect((await response.body()).byteLength, asset).toBeGreaterThan(1000);
     }
   });
+
+  test("renders the opening narrative", async ({ page }) => {
+    await page.goto("/presentation#slide-1");
+    await expect(page.locator('#slide-1 img[src*="hero.webp"]')).toBeVisible();
+    await page.goto("/presentation#slide-2");
+    await expect(page.locator("#slide-2 .gap-card")).toHaveCount(3);
+    await page.goto("/presentation#slide-3");
+    await expect(page.locator("#slide-3 .shift-card")).toHaveCount(3);
+    await page.goto("/presentation#slide-4");
+    await expect(page.locator("#slide-4 .funnel-step")).toHaveCount(4);
+  });
 });

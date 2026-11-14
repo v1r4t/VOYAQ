@@ -94,4 +94,16 @@ test.describe("Presentation deck", () => {
     await page.goto("/presentation#slide-4");
     await expect(page.locator("#slide-4 .funnel-step")).toHaveCount(4);
   });
+
+  test("renders the product and agency slides", async ({ page }) => {
+    await page.goto("/presentation#slide-5");
+    await expect(page.locator("#slide-5 .pillar-card")).toHaveCount(3);
+    await page.goto("/presentation#slide-6");
+    await expect(page.locator("#slide-6 .flow-step")).toHaveCount(4);
+    await page.goto("/presentation#slide-7");
+    await expect(page.locator("#slide-7 .module-tile")).toHaveCount(9);
+    await expect(page.locator('#slide-7 img[src*="hub-overview.webp"]')).toBeVisible();
+    await page.goto("/presentation#slide-8");
+    await expect(page.locator("#slide-8 .brief-card")).toBeVisible();
+  });
 });

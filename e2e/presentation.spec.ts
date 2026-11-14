@@ -117,4 +117,22 @@ test.describe("Presentation deck", () => {
     await page.goto("/presentation#slide-12");
     await expect(page.locator("#slide-12 .fact-card")).toHaveCount(6);
   });
+
+  test("renders the closing and ask slides", async ({ page }) => {
+    await page.goto("/presentation#slide-13");
+    await expect(page.locator("#slide-13 .roadmap-phase")).toHaveCount(3);
+    await page.goto("/presentation#slide-14");
+    await expect(page.locator("#slide-14 .founder-card")).toBeVisible();
+    await expect(page.locator("#slide-14").getByText("Dhruva V")).toBeVisible();
+    await page.goto("/presentation#slide-15");
+    await expect(page.locator("#slide-15 .ask-card")).toHaveCount(3);
+    await page.goto("/presentation#slide-16");
+    await expect(
+      page.getByRole("heading", { name: /let’s make group travel bookable/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /dhruvav0308@gmail.com/i }),
+    ).toHaveAttribute("href", "mailto:dhruvav0308@gmail.com");
+    await expect(page.locator('#slide-16 img[src*="demo-qr.svg"]')).toBeVisible();
+  });
 });

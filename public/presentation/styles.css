@@ -267,9 +267,22 @@ a {
 }
 
 .slide {
+  position: relative;
   display: none;
   min-height: 100svh;
   padding: calc(var(--topbar-h) + 28px) 48px calc(var(--nav-h) + 28px);
+}
+
+.slide::before {
+  content: attr(data-slide) " / 16";
+  position: absolute;
+  right: 34px;
+  bottom: calc(var(--nav-h) + 18px);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: rgba(45, 42, 36, 0.35);
 }
 
 .slide.is-active {
@@ -413,7 +426,7 @@ a {
 
 #progress {
   display: block;
-  width: 6.25%;
+  width: var(--progress, 6.25%);
   height: 100%;
   background: var(--accent);
   transition: width 0.22s ease;

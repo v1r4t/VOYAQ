@@ -30,4 +30,19 @@ test.describe("Presentation deck", () => {
     );
     expect(syneLoaded).toBe(true);
   });
+
+  test("has 16 slides and advances with the keyboard", async ({ page }) => {
+    await page.goto("/presentation");
+    await expect(page.locator(".slide")).toHaveCount(16);
+    await expect(page.locator("#slide-counter")).toContainText("01 / 16");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("#slide-counter")).toContainText("02 / 16");
+    await expect(page.locator("body")).toHaveAttribute("data-active-slide", "1");
+  });
+
+  test("deep-links to a numbered slide", async ({ page }) => {
+    await page.goto("/presentation#slide-7");
+    await expect(page.locator("#slide-counter")).toContainText("07 / 16");
+    await expect(page.locator("#slide-7")).toHaveClass(/is-active/);
+  });
 });

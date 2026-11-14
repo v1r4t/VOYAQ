@@ -177,8 +177,46 @@
       <button id="next" class="nav-btn" type="button" aria-label="Next slide">→</button>
     </nav>
 
-    <div id="overview" class="overlay" hidden aria-hidden="true"></div>
-    <div id="help" class="overlay" hidden aria-hidden="true"></div>
-    <aside id="notes" class="notes-drawer" hidden aria-hidden="true"></aside>
+    <div id="overview" class="overlay" role="dialog" aria-modal="true" aria-label="Slide overview" hidden aria-hidden="true">
+      <div class="overlay-panel">
+        <div class="overlay-head">
+          <div>
+            <p class="eyebrow"><span class="dot"></span> Overview</p>
+            <h2 class="display overlay-title">Jump to a slide.</h2>
+          </div>
+          <button class="overlay-close" type="button" data-close aria-label="Close overview">Close</button>
+        </div>
+        <div id="overview-grid" class="overview-grid"></div>
+      </div>
+    </div>
+
+    <div id="help" class="overlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" hidden aria-hidden="true">
+      <div class="overlay-panel help-panel">
+        <div class="overlay-head">
+          <div>
+            <p class="eyebrow"><span class="dot"></span> Keyboard</p>
+            <h2 class="display overlay-title">Presenter shortcuts.</h2>
+          </div>
+          <button class="overlay-close" type="button" data-close aria-label="Close help">Close</button>
+        </div>
+        <div class="help-list">
+          <div class="help-row"><span>Next slide</span><kbd>→</kbd><kbd>Space</kbd><kbd>PageDown</kbd></div>
+          <div class="help-row"><span>Previous slide</span><kbd>←</kbd><kbd>PageUp</kbd></div>
+          <div class="help-row"><span>First / last</span><kbd>Home</kbd><kbd>End</kbd></div>
+          <div class="help-row"><span>Overview</span><kbd>O</kbd></div>
+          <div class="help-row"><span>Presenter notes</span><kbd>N</kbd></div>
+          <div class="help-row"><span>Fullscreen</span><kbd>F</kbd></div>
+          <div class="help-row"><span>Close overlay</span><kbd>Esc</kbd></div>
+        </div>
+      </div>
+    </div>
+
+    <aside id="notes" class="notes-drawer" role="dialog" aria-modal="false" aria-label="Presenter notes" hidden aria-hidden="true">
+      <div class="notes-head">
+        <p class="eyebrow"><span class="dot"></span> Presenter notes</p>
+        <button class="overlay-close" type="button" data-close aria-label="Close presenter notes">Close</button>
+      </div>
+      <div id="notes-content" class="notes-content"></div>
+    </aside>
   </body>
 </html>

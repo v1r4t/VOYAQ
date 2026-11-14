@@ -45,4 +45,23 @@ test.describe("Presentation deck", () => {
     await expect(page.locator("#slide-counter")).toContainText("07 / 16");
     await expect(page.locator("#slide-7")).toHaveClass(/is-active/);
   });
+
+  test("opens overview and jumps to a slide", async ({ page }) => {
+    await page.goto("/presentation");
+    await page.keyboard.press("o");
+    await expect(page.locator("#overview")).toBeVisible();
+    await page.locator('#overview [data-goto="9"]').click();
+    await expect(page.locator("#overview")).toBeHidden();
+    await expect(page.locator("#slide-counter")).toContainText("09 / 16");
+  });
+
+  test("opens help and presenter notes", async ({ page }) => {
+    await page.goto("/presentation");
+    await page.keyboard.press("?");
+    await expect(page.locator("#help")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("n");
+    await expect(page.locator("#notes")).toBeVisible();
+    await expect(page.locator("#notes")).not.toBeEmpty();
+  });
 });

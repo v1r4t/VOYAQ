@@ -92,6 +92,10 @@ test.describe("Presentation deck", () => {
     await expect(page.locator("#slide-2 .gap-card")).toHaveCount(3);
     await page.goto("/presentation#slide-3");
     await expect(page.locator("#slide-3 .shift-card")).toHaveCount(3);
+    const quoteBg = await page
+      .locator("#slide-3 .big-quote")
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+    expect(quoteBg).not.toBe("rgba(0, 0, 0, 0)");
     await page.goto("/presentation#slide-4");
     await expect(page.locator("#slide-4 .funnel-step")).toHaveCount(4);
   });
@@ -134,18 +138,23 @@ test.describe("Presentation deck", () => {
     await expect(
       page.getByRole("link", { name: /dhruvav0308@gmail.com/i }),
     ).toHaveAttribute("href", "mailto:dhruvav0308@gmail.com");
+    await expect(
+      page.getByRole("link", { name: /voyaq\.vercel\.app/i }),
+    ).toHaveAttribute("href", "https://voyaq.vercel.app");
     await expect(page.locator('#slide-16 img[src*="demo-qr.svg"]')).toBeVisible();
   });
 
-  test("switches to document mode on mobile", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/presentation");
-    await expect(page.locator(".slide")).toHaveCount(16);
-    await expect(page.locator(".slide:visible")).toHaveCount(16);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(1);
+  test("switches to document mode on narrow phones without overflow", async ({ page }) => {
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto("/presentation");
+      await expect(page.locator(".slide")).toHaveCount(16);
+      await expect(page.locator(".slide:visible")).toHaveCount(16);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `${width}px`).toBeLessThanOrEqual(1);
+    }
   });
 
   test("prints all slides", async ({ page }) => {
@@ -154,11 +163,31 @@ test.describe("Presentation deck", () => {
     await expect(page.locator(".slide:visible")).toHaveCount(16);
   });
 
-  test("has no critical accessibility violations", async ({ page }) => {
+  test("respects reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/presentation");
+    const duration = await page
+      .locator("#progress")
+      .evaluate((element) => getComputedStyle(element).transitionDuration);
+    expect(parseFloat(duration)).toBeLessThan(0.05);
+  });
+
+  test("has no critical or serious accessibility violations in document mode", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/presentation");
+    await expect(page.locator(".slide:visible")).toHaveCount(16);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
       .analyze();
-    expect(results.violations.filter((v) => v.impact === "critical")).toEqual([]);
+    const blocking = results.violations.filter(
+      (violation) =>
+        violation.impact === "critical" || violation.impact === "serious",
+    );
+    expect(
+      blocking.map((violation) => ({
+        id: violation.id,
+        nodes: violation.nodes.length,
+      })),
+    ).toEqual([]);
   });
 });

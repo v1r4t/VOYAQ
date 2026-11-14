@@ -286,11 +286,11 @@ Easiest to email, but screenshots must be base64-embedded, the file becomes larg
 
 ## 10. Print / PDF
 
-- `@page { size: 13.333in 7.5in; margin: 0; }`
-- Each slide is a page break.
+- `@page { size: 20in 11.25in; margin: 0; }` (16:9 at 1920×1080 CSS pixels).
+- Each slide is a page break and exactly one page tall.
 - Hide navigation, progress, help, and notes.
 - Ensure background colors and borders print consistently (`print-color-adjust: exact`).
-- Test with Chrome “Save as PDF” before delivery.
+- Test with Chrome “Save as PDF” before delivery; the generated PDF must contain exactly 16 pages.
 
 ---
 
@@ -303,20 +303,20 @@ public/presentation/
 ├── script.js
 └── assets/
     ├── fonts/
-    ├── hero.png
-    ├── dashboard.png
-    ├── workspace.png
-    ├── hub-overview.png
-    ├── hub-map.png
-    ├── itinerary.png
-    ├── expenses.png
-    └── mobile-hub.png
+    ├── hero.webp
+    ├── dashboard.webp
+    ├── workspace.webp
+    ├── hub-overview.webp
+    ├── hub-map.webp
+    ├── itinerary.webp
+    ├── expenses.webp
+    └── mobile-hub.webp
 ```
 
 Routing:
 
 - Add `/presentation` to `PUBLIC_ROUTES` and allow `/presentation/*` in `src/proxy.ts`.
-- Add a `rewrites()` entry in `next.config.mjs` from `/presentation` to `/presentation/index.html`.
+- Redirect `/presentation` to `/presentation/index.html` so relative asset paths resolve both online and from disk.
 - Add `noindex, nofollow` metadata in the deck’s `<head>` and add `/presentation` to the robots disallow list.
 - Do not add it to `sitemap.ts`.
 
@@ -344,7 +344,7 @@ The helper starts from a local dev server, injects mock data, hides Next.js dev 
   6. Itinerary
   7. Expenses / settlement
   8. Mobile hub or workspace
-- Compress to keep the deck under ~5 MB total.
+- Compress to WebP (2200px wide, quality 82) to keep the deck under ~5 MB total.
 
 ---
 

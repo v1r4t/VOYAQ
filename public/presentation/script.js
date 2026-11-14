@@ -17,6 +17,7 @@
   const documentModeQuery = window.matchMedia(
     "(max-width: 900px), (orientation: portrait)",
   );
+  const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const pad = (value) => String(value).padStart(2, "0");
 
@@ -203,7 +204,10 @@
       button.append(number, section, title);
       button.addEventListener("click", () => {
         if (isDocumentMode()) {
-          slides[index]?.scrollIntoView({ behavior: "smooth", block: "start" });
+          slides[index]?.scrollIntoView({
+            behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+            block: "start",
+          });
         } else {
           goTo(index);
         }

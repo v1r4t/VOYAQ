@@ -71,7 +71,9 @@
   --ink-muted: #6b5e53;
   --accent: #a8512e;
   --accent-light: #c96a45;
+  --accent-dark: #8a4426;
   --peach: #f0d5c9;
+  --peach-light: #f5e3db;
   --clay: #c4a99a;
   --success: #4a7c59;
   --warning: #c49b3c;
@@ -154,6 +156,7 @@ a {
   line-height: 1.02;
   text-transform: uppercase;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .mono {
@@ -326,9 +329,14 @@ a {
   align-items: center;
 }
 
+.cover-grid > * {
+  min-width: 0;
+}
+
 .cover-copy .display {
-  max-width: 12ch;
+  max-width: min(12ch, 100%);
   font-size: clamp(38px, 5vw, 72px);
+  overflow-wrap: anywhere;
 }
 
 .lede {
@@ -506,7 +514,7 @@ a {
   font-size: 8px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-dark);
 }
 
 .chat-bubble:nth-of-type(even) {
@@ -628,7 +636,7 @@ a {
 
 .funnel-step.is-voyaq .card-index,
 .funnel-step.is-voyaq p {
-  color: rgba(245, 240, 235, 0.78);
+  color: var(--surface);
 }
 
 .funnel-step strong {
@@ -1170,7 +1178,7 @@ a {
 
 .expansion-col.is-live li {
   border-top-color: rgba(245, 240, 235, 0.24);
-  color: rgba(245, 240, 235, 0.86);
+  color: var(--surface);
 }
 
 .expansion-foot {
@@ -1425,7 +1433,7 @@ a {
 }
 
 .ask-card.is-primary .ask-step {
-  color: var(--peach);
+  color: var(--surface);
 }
 
 .ask-card h3 {
@@ -1445,7 +1453,7 @@ a {
 }
 
 .ask-card.is-primary p {
-  color: rgba(245, 240, 235, 0.84);
+  color: var(--surface);
 }
 
 .ask-card ul {
@@ -1464,7 +1472,7 @@ a {
 
 .ask-card.is-primary li {
   border-top-color: rgba(245, 240, 235, 0.24);
-  color: rgba(245, 240, 235, 0.84);
+  color: var(--surface);
 }
 
 .ask-next {
@@ -1478,7 +1486,7 @@ a {
 }
 
 .ask-card.is-primary .ask-next {
-  color: var(--peach);
+  color: var(--surface);
 }
 
 .close-grid {
@@ -1893,7 +1901,29 @@ body[data-mode="document"] .deck-nav {
   .founder-layout,
   .ask-grid,
   .close-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .founder-layout > * {
+    min-width: 0;
+  }
+
+  .founder-card {
+    flex-direction: column;
+  }
+
+  .founder-avatar {
+    width: 64px;
+    height: 64px;
+    font-size: 20px;
+  }
+
+  .why-item {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .why-item p {
+    min-width: 0;
   }
 
   .qr-card {
@@ -1920,6 +1950,26 @@ body[data-mode="document"] .deck-nav {
 
   .help-row span {
     flex-basis: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

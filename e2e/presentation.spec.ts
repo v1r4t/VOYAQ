@@ -106,4 +106,15 @@ test.describe("Presentation deck", () => {
     await page.goto("/presentation#slide-8");
     await expect(page.locator("#slide-8 .brief-card")).toBeVisible();
   });
+
+  test("renders the business and expansion slides", async ({ page }) => {
+    await page.goto("/presentation#slide-9");
+    await expect(page.locator("#slide-9 .revenue-card")).toHaveCount(3);
+    await page.goto("/presentation#slide-10");
+    await expect(page.locator("#slide-10 .moat-card")).toHaveCount(3);
+    await page.goto("/presentation#slide-11");
+    await expect(page.locator("#slide-11 .expansion-col")).toHaveCount(3);
+    await page.goto("/presentation#slide-12");
+    await expect(page.locator("#slide-12 .fact-card")).toHaveCount(6);
+  });
 });

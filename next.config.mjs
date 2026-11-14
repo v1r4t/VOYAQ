@@ -53,6 +53,18 @@ const nextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      {
+        source: "/presentation",
+        destination: "/presentation/index.html",
+      },
+      {
+        source: "/presentation/",
+        destination: "/presentation/index.html",
+      },
+    ];
+  },
 };
 
 const config = withBundleAnalyzer(nextConfig);

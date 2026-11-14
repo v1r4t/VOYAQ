@@ -11,6 +11,7 @@ const PUBLIC_ROUTES = new Set([
   "/how-it-works",
   "/safety",
   "/consent",
+  "/presentation",
   "/robots.txt",
   "/sitemap.xml",
   "/manifest.json",
@@ -24,6 +25,7 @@ function isPublicRoute(pathname: string): boolean {
   if (PUBLIC_ROUTES.has(pathname)) return true;
   if (pathname.startsWith("/_next")) return true;
   if (pathname.startsWith("/auth/callback")) return true;
+  if (pathname.startsWith("/presentation/")) return true;
   if (pathname.startsWith("/icon.svg")) return true;
   if (pathname.startsWith("/og-image.png")) return true;
   if (/^\/[^/]+\.(svg|png|jpg|jpeg|gif|webp)$/.test(pathname)) return true;

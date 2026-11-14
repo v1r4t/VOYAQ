@@ -63,6 +63,7 @@ export function AuthFlow() {
               display_name: name.trim(),
             }),
           );
+          sessionStorage.setItem("voyaq_username", name.trim());
           window.dispatchEvent(new Event("voyaq:dev-auth"));
           navigateAfterAuth();
           return;
@@ -76,6 +77,7 @@ export function AuthFlow() {
 
       if (updateError) throw updateError;
 
+      sessionStorage.setItem("voyaq_username", name.trim());
       navigateAfterAuth();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";

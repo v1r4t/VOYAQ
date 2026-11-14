@@ -14,11 +14,44 @@ export interface NewsArticle {
 
 function decodeEntities(s: string): string {
   return s
-    .replace(/&amp;/g, "&")
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) =>
+      String.fromCharCode(parseInt(n, 16)),
+    )
+    .replace(/&nbsp;/g, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+/** Strips CDATA wrappers, decodes entities, then removes the HTML that Google
+ * News puts inside <description> so raw markup/URLs never reach the UI. */
+function cleanDescription(raw: string, title: string): string {
+  const withoutCdata = raw.replace(/<!\[CDATA\[|\]\]>/g, "");
+  const decoded = decodeEntities(withoutCdata);
+  let text = decodeEntities(decoded.replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // Google News repeats the headline inside the description; drop the duplicate.
+  if (title && text.toLowerCase().startsWith(title.toLowerCase())) {
+    text = text
+      .slice(title.length)
+      .replace(/^[\s\-–—|·:]+/, "")
+      .trim();
+  }
+
+  return text;
+}
+
+function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
 }
 
 async function fetchNews(state: string): Promise<NewsArticle[]> {
@@ -38,17 +71,21 @@ async function fetchNews(state: string): Promise<NewsArticle[]> {
   let match: RegExpExecArray | null;
   while ((match = itemRegex.exec(xml)) !== null) {
     const item = match[1];
-    const title = item.match(/<title>(.*?)<\/title>/)?.[1] ?? "";
-    const link = item.match(/<link>(.*?)<\/link>/)?.[1] ?? "";
-    const pubDate = item.match(/<pubDate>(.*?)<\/pubDate>/)?.[1] ?? "";
-    const desc = item.replace(/<[^>]+>/g, "").substring(0, 200).trim();
+    const title = item.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? "";
+    const link = item.match(/<link>([\s\S]*?)<\/link>/)?.[1] ?? "";
+    const pubDate = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1] ?? "";
+    const sourceTag = item.match(/<source[^>]*>([\s\S]*?)<\/source>/)?.[1];
+    const description = item.match(/<description>([\s\S]*?)<\/description>/)?.[1] ?? "";
+
     if (title && link) {
+      const cleanTitle = decodeEntities(title).trim();
+      const publisher = sourceTag ? decodeEntities(sourceTag).trim() : "";
       articles.push({
-        title: decodeEntities(title),
-        source: link ? new URL(link).hostname.replace("www.", "") : "",
-        url: decodeEntities(link),
+        title: cleanTitle,
+        source: publisher || hostnameOf(link),
+        url: decodeEntities(link).trim(),
         publishedAt: pubDate,
-        snippet: decodeEntities(desc).substring(0, 150),
+        snippet: cleanDescription(description, cleanTitle).substring(0, 150),
       });
     }
   }

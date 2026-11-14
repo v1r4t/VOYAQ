@@ -278,8 +278,9 @@ Rules:
 
 // ─── Itinerary ─────────────────────────────────────────
 
-function getFallbackItinerary(destination: string, daysCount: number, budget: number): ItineraryDay[] {
+function getFallbackItinerary(destination: string, daysCount: number, budget: number, startDate: string): ItineraryDay[] {
   const dayBudget = Math.round(budget / daysCount);
+  const start = new Date(startDate);
   const activities: { time: string; activity: string; description: string; category: ItineraryEntry["category"]; cost: number; location: string }[] = [
     { time: "08:00", activity: "Breakfast at local café", description: `Start the day with a hearty breakfast at a nearby eatery in ${destination}.`, category: "food", cost: 200, location: "" },
     { time: "09:30", activity: "Explore local market", description: "Visit the main market area to experience local culture and shop for souvenirs.", category: "activity", cost: 300, location: "" },
@@ -291,8 +292,8 @@ function getFallbackItinerary(destination: string, daysCount: number, budget: nu
   ];
   const days = [];
   for (let i = 0; i < daysCount; i++) {
-    const date = new Date();
-    date.setDate(date.getDate() + i);
+    const date = new Date(start);
+    date.setUTCDate(start.getUTCDate() + i);
     const dateStr = date.toISOString().split("T")[0];
     const remaining = dayBudget - activities.reduce((s, a) => s + a.cost, 0);
     days.push({
@@ -307,12 +308,16 @@ function getFallbackItinerary(destination: string, daysCount: number, budget: nu
   return days;
 }
 
-function fallbackItineraryResponse(dest: string, budget: number, daysCount: number): ItineraryResponse {
+function fallbackItineraryResponse(dest: string, budget: number, daysCount: number, startDate: string): ItineraryResponse {
+  const days = getFallbackItinerary(dest, daysCount, budget, startDate);
   return {
     destination: dest,
     totalBudget: budget,
-    days: getFallbackItinerary(dest, daysCount, budget),
-    totalEstimatedCost: budget,
+    days,
+    totalEstimatedCost: days.reduce(
+      (sum, day) => sum + day.entries.reduce((s, entry) => s + entry.estimatedCost, 0),
+      0,
+    ),
     generatedAt: new Date().toISOString(),
   };
 }
@@ -325,15 +330,15 @@ export async function getItinerary(dest: string, startDate: string, endDate: str
   if (isNaN(start.getTime()) || isNaN(end.getTime())) throw new Error("Invalid date format");
   const daysCount = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1);
 
-  if (!getDestinationCoords(dest)) return fallbackItineraryResponse(dest, budget, daysCount);
+  if (!getDestinationCoords(dest)) return fallbackItineraryResponse(dest, budget, daysCount, startDate);
 
   if (!allow(aiThrottleKey("itinerary", dest), AI_THROTTLE_LIMIT, AI_THROTTLE_WINDOW_MS)) {
-    return fallbackItineraryResponse(dest, budget, daysCount);
+    return fallbackItineraryResponse(dest, budget, daysCount, startDate);
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return fallbackItineraryResponse(dest, budget, daysCount);
+    return fallbackItineraryResponse(dest, budget, daysCount, startDate);
   }
 
   const cacheKey = `ai:itinerary:${dest}:${startDate}:${endDate}:${budget}`;
@@ -389,11 +394,11 @@ Rules:
 
     const text = await callGemini(prompt, 4096);
     if (!text) {
-      return fallbackItineraryResponse(dest, budget, daysCount);
+      return fallbackItineraryResponse(dest, budget, daysCount, startDate);
     }
     const itinerary = sanitizeItinerary(parseJSON<unknown>(text));
     if (!itinerary) {
-      return fallbackItineraryResponse(dest, budget, daysCount);
+      return fallbackItineraryResponse(dest, budget, daysCount, startDate);
     }
     return itinerary;
   });

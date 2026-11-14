@@ -31,7 +31,7 @@ If applicable, add screenshots to help explain your problem.
 
 - Device: [e.g. iPhone 14, Desktop]
 - Browser: [e.g. Chrome 120, Safari 17]
-- VOYAQ URL: [e.g. voyaq.app, localhost:3000]
+- VOYAQ URL: [e.g. voyaq.vercel.app, localhost:3000]
 
 ## Additional context
 

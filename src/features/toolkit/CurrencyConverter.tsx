@@ -28,6 +28,7 @@ const CURRENCIES = [
 ];
 
 const FALLBACK_RATES: Rates = {
+  INR: 1,
   USD: 0.012, EUR: 0.011, GBP: 0.0095, AED: 0.044,
   THB: 0.43, SGD: 0.016, MYR: 0.056, JPY: 1.83,
   AUD: 0.018, CAD: 0.016, CHF: 0.011, NPR: 1.60,
@@ -61,12 +62,23 @@ export default function CurrencyConverter() {
   const result = rate && baseRate && amount
     ? parseFloat(amount) * (rate / baseRate)
     : null;
+  const roundedResult = result !== null ? Math.round(result * 100) / 100 : null;
+  const toCurrency = CURRENCIES.find((c) => c.code === to);
+  const formattedResult =
+    roundedResult === null
+      ? "—"
+      : to === "INR"
+        ? formatRupee(roundedResult)
+        : `${toCurrency?.symbol ?? ""}${roundedResult.toLocaleString("en-IN", {
+            maximumFractionDigits: 2,
+          })}`;
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-6">
       <div className="flex items-center gap-4">
         <Link
           href="/toolkit"
+          aria-label="Back to toolkit"
           className="flex h-10 w-10 items-center justify-center rounded-bruted border-2 border-ink/10 transition-colors hover:bg-ink/5"
         >
           <ArrowLeft className="h-5 w-5" />
@@ -78,7 +90,7 @@ export default function CurrencyConverter() {
               ? `Rates updated at ${lastUpdated}`
               : loading
                 ? "Fetching live rates..."
-                : "Using cached rates"}
+                : "Using fallback rates"}
           </p>
         </div>
         <button
@@ -136,7 +148,7 @@ export default function CurrencyConverter() {
           <div className="rounded-bruted bg-accent/5 p-4 text-center">
             <div className="text-xs text-ink-muted">Converted amount</div>
             <div className="text-2xl font-bold">
-              {formatRupee(Math.round(result * 100) / 100)}
+              {formattedResult}
             </div>
             <div className="text-xs text-ink-muted">
               {amount} {from} → {to}

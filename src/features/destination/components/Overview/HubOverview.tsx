@@ -28,6 +28,7 @@ export function HubOverview({ squad, destinationName }: HubOverviewProps) {
   const [eventsCount, setEventsCount] = useState<number>(0);
   const [advisoriesCount, setAdvisoriesCount] = useState<number>(0);
   const [budgetTotal, setBudgetTotal] = useState<number>(0);
+  const [destinationType, setDestinationType] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export function HubOverview({ squad, destinationName }: HubOverviewProps) {
       if (ev) setEventsCount(ev.events.length);
       if (sf) setAdvisoriesCount(sf.advisories.length);
       if (bd) setBudgetTotal(bd.insights.reduce((s, b) => s + b.estimatedCost, 0));
+      if (bd) setDestinationType(bd.destinationType);
       setLoading(false);
     });
     return () => { cancelled = true; };
@@ -176,7 +178,7 @@ export function HubOverview({ squad, destinationName }: HubOverviewProps) {
           <Info className="w-5 h-5 text-[#D4836A]" />
           <p className="font-mono text-[10px] text-ink-muted uppercase tracking-wider">Type</p>
           <p className="font-heading text-sm font-bold text-ink leading-tight capitalize">
-            {budgetTotal > 2500 ? "Hill / Adventure" : budgetTotal > 2000 ? "Beach" : "City"}
+            {destinationType ?? "destination"}
           </p>
           <p className="font-heading text-xs text-ink-muted truncate">Destination</p>
         </motion.div>

@@ -10,7 +10,7 @@ test.describe("Workspace", () => {
 
   test("renders squad tab by default", async ({ page }) => {
     await expect(page.locator("text=Squad").first()).toBeVisible();
-    await expect(page.locator("text=Goa Crew")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Goa Crew" })).toBeVisible();
   });
 
   test("navigates between all 5 tabs", async ({ page }) => {
@@ -34,6 +34,6 @@ test.describe("Workspace", () => {
   });
 
   test("shows trip ready button when all locked", async ({ page }) => {
-    await expect(page.locator("text=Trip Ready")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /TRIP READY/i })).toBeVisible();
   });
 });

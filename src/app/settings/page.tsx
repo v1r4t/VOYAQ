@@ -8,7 +8,12 @@ import { useAuth } from "@/shared/providers/AuthContext";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
+  const metadata = user?.user_metadata;
+  const metadataName = metadata?.display_name ?? metadata?.full_name ?? metadata?.name;
+  const displayName =
+    (typeof metadataName === "string" && metadataName.trim()) || "You";
+  const compactName = displayName.trim().split(/\s+/)[0] || "You";
 
   async function handleSignOut() {
     sessionStorage.removeItem("voyaq_username");
@@ -47,7 +52,7 @@ export default function SettingsPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-heading text-sm text-ink-muted">Username</span>
-                  <span className="font-mono text-sm text-ink">@You</span>
+                  <span className="font-mono text-sm text-ink">@{compactName}</span>
                 </div>
               </div>
             </div>

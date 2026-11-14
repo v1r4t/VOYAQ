@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           const devUser = getDevUser();
           if (devUser) {
-            setUser({ id: devUser.id } as User);
+            setUser({ id: devUser.id, user_metadata: { display_name: devUser.display_name } } as unknown as User);
           }
         }
         setLoading(false);
@@ -100,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!mounted) return;
         const devUser = getDevUser();
         if (devUser) {
-          setUser({ id: devUser.id } as User);
+          setUser({ id: devUser.id, user_metadata: { display_name: devUser.display_name } } as unknown as User);
         }
         setLoading(false);
       });
@@ -129,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     function handleDevAuth() {
       const devUser = getDevUser();
       if (devUser) {
-        setUser({ id: devUser.id } as User);
+        setUser({ id: devUser.id, user_metadata: { display_name: devUser.display_name } } as unknown as User);
         setSession(null);
         setLoading(false);
       }

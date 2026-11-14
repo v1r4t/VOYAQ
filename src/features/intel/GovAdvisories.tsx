@@ -19,7 +19,13 @@ export function GovAdvisories({ state }: GovAdvisoriesProps) {
     (a) => a.state.toLowerCase() === state.toLowerCase(),
   );
 
-  if (advisories.length === 0) return null;
+  if (advisories.length === 0) {
+    return (
+      <p className="text-center text-sm text-ink-muted">
+        No active advisories for {state}
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -40,7 +46,7 @@ function GovAdvisoryCard({ advisory }: { advisory: GovAdvisory }) {
         <Icon className="mt-0.5 h-5 w-5 shrink-0" />
         <div className="min-w-0">
           <h3 className="font-bold leading-tight">{advisory.title}</h3>
-          <div className="mt-1 flex items-center gap-2 text-xs opacity-70">
+          <div className="mt-1 flex items-center gap-2 text-xs">
             <span>{advisory.source}</span>
             <span>·</span>
             <span>{advisory.updatedAt}</span>

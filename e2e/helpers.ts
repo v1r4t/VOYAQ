@@ -56,6 +56,23 @@ export async function seedMockSquad(page: Page, squad = MOCK_SQUAD) {
   }, squad);
 }
 
+/**
+ * A fully locked squad opens the "Trip Ready" celebration after a short delay.
+ * Dismiss it before interacting with the workspace so the overlay does not
+ * intercept pointer events.
+ */
+export async function dismissConsensus(page: Page) {
+  const stay = page.getByRole("button", { name: /stay in workspace/i });
+  if (await stay.isVisible().catch(() => false)) {
+    await stay.click();
+    return;
+  }
+  await stay.waitFor({ state: "visible", timeout: 3000 }).then(
+    () => stay.click(),
+    () => {},
+  );
+}
+
 export const MOCK_SQUAD = {
   id: "test-squad-1",
   name: "Goa Crew",

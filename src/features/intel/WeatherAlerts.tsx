@@ -83,7 +83,13 @@ export function WeatherAlerts({ state }: WeatherAlertsProps) {
     );
   }
 
-  if (alerts.length === 0) return null;
+  if (alerts.length === 0) {
+    return (
+      <p className="text-center text-sm text-ink-muted">
+        No weather alerts for {state}
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-2">

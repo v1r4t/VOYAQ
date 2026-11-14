@@ -11,7 +11,7 @@ test.describe("VOYAQ smoke tests", () => {
     await mockSupabaseSession(page);
     await seedMockSquad(page);
     await page.goto("/workspace/test-squad-1");
-    await expect(page.locator("text=Goa Crew")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Goa Crew" })).toBeVisible();
   });
 
   test("destination hub loads for a known destination", async ({ page }) => {

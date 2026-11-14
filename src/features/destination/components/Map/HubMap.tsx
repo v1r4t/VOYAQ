@@ -11,6 +11,18 @@ interface HubMapProps {
   destinationName: string;
 }
 
+const HTML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+}
+
 export function HubMap({ destinationName }: HubMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
@@ -58,7 +70,7 @@ export function HubMap({ destinationName }: HubMapProps) {
 
         L.marker([clat, clon], { icon: mainIcon })
           .addTo(map)
-          .bindPopup(`<strong>${destinationName}</strong><br/>${cstate}`);
+          .bindPopup(`<strong>${escapeHtml(destinationName)}</strong><br/>${escapeHtml(cstate)}`);
 
         mapInstanceRef.current = map;
         if (!cancelled) setMapReady(true);
@@ -111,7 +123,7 @@ export function HubMap({ destinationName }: HubMapProps) {
 
         const marker = L.marker(points[i], { icon })
           .addTo(map)
-          .bindPopup(`<strong>${attrs[i].name}</strong>`);
+          .bindPopup(`<strong>${escapeHtml(attrs[i].name)}</strong>`);
         markersRef.current.push(marker as unknown as { remove: () => void });
       }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LandingHeader } from "@/features/landing/components/LandingHeader";
 import { SafetyContent } from "@/features/safety/components/SafetyContent";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Travel Safety on VOYAQ",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
       "Age gates, parent consent, verified profiles, data privacy, trip visibility controls, and reporting.",
     images: [
       {
-        url: "https://voyaq.app/og-image.png",
+        url: `${SITE_URL}/og-image.png`,
         width: 1200,
         height: 630,
         alt: "VOYAQ — Plan trips. Together.",

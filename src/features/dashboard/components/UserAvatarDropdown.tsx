@@ -8,7 +8,7 @@ import { useAuth } from "@/shared/providers/AuthContext";
 
 export function UserAvatarDropdown() {
   const [open, setOpen] = useState(false);
-  const [username] = useState(() => {
+  const [storedUsername] = useState(() => {
     if (typeof window !== "undefined") {
       return sessionStorage.getItem("voyaq_username") || "";
     }
@@ -16,7 +16,13 @@ export function UserAvatarDropdown() {
   });
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
+
+  const metadata = user?.user_metadata;
+  const metadataName = metadata?.display_name ?? metadata?.full_name ?? metadata?.name;
+  const username =
+    (typeof metadataName === "string" && metadataName.trim()) || storedUsername;
+  const compactName = username.trim().split(/\s+/)[0] || "";
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -28,7 +34,7 @@ export function UserAvatarDropdown() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [open]);
 
-  const initial = username ? username[0].toUpperCase() : "U";
+  const initial = compactName ? compactName[0].toUpperCase() : "U";
 
   const items = [
     {
@@ -61,9 +67,9 @@ export function UserAvatarDropdown() {
       >
         {initial}
       </button>
-      {username && (
+      {compactName && (
         <span className="font-heading text-sm font-semibold text-ink hidden sm:block">
-          @{username}
+          @{compactName}
         </span>
       )}
 

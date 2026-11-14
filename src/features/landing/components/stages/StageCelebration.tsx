@@ -64,7 +64,7 @@ export function StageCelebration({
 }: {
   scrollYProgress: MotionValue<number>;
 }) {
-  const start = 0.78;
+  const start = 0.65;
   const end = 0.90;
 
   const confetti = useMemo(() => generateConfetti(), []);

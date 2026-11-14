@@ -65,4 +65,34 @@ describe("GET /api/news", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await expect(second.json()).resolves.toMatchObject({ articles: [{ title: expect.stringContaining("Goa") }] });
   });
+
+  it("cleans Google News markup and uses the publisher name", async () => {
+    const googleXml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <item>
+    <title>Goa travel &amp; tourism grows</title>
+    <link>https://news.google.com/rss/articles/abc123</link>
+    <pubDate>Fri, 15 Aug 2026 10:00:00 GMT</pubDate>
+    <description>&lt;a href="https://news.google.com/rss/articles/abc123"&gt;Goa travel &amp;amp; tourism grows&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;The Goan&lt;/font&gt;</description>
+    <source url="https://www.thegoan.net">The Goan</source>
+  </item>
+</channel></rss>`;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => googleXml }),
+    );
+
+    const res = await GET(makeRequest("CleanMarkupTest"));
+    expect(res.status).toBe(200);
+    const { articles } = await res.json();
+    expect(articles).toHaveLength(1);
+    expect(articles[0]).toMatchObject({
+      title: "Goa travel & tourism grows",
+      source: "The Goan",
+      url: "https://news.google.com/rss/articles/abc123",
+    });
+    expect(articles[0].snippet).toBe("The Goan");
+    expect(articles[0].snippet).not.toContain("http");
+  });
 });

@@ -8,6 +8,7 @@ import { FAQ } from "@/features/how-it-works/components/FAQ";
 import { SafetyLink } from "@/features/how-it-works/components/SafetyLink";
 import { DualCTA } from "@/features/landing/components/DualCTA";
 import { JsonLd } from "@/shared/components/JsonLd";
+import { SITE_URL } from "@/lib/site";
 import { faqs } from "@/features/how-it-works/data/faqs";
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
       "Vote on destinations, align budgets, lock dates, and auto-build itineraries as a squad.",
     images: [
       {
-        url: "https://voyaq.app/og-image.png",
+        url: `${SITE_URL}/og-image.png`,
         width: 1200,
         height: 630,
         alt: "VOYAQ — Plan trips. Together.",

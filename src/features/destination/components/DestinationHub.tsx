@@ -258,6 +258,7 @@ export function DestinationHub({ squad, onBack }: DestinationHubProps) {
         <button
           onClick={goPrev}
           disabled={!hasPrev}
+          aria-label="Previous tab"
           className="flex items-center gap-1.5 font-heading text-sm font-semibold text-ink-muted hover:text-ink transition-colors disabled:opacity-20 disabled:pointer-events-none min-h-[44px]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -271,6 +272,7 @@ export function DestinationHub({ squad, onBack }: DestinationHubProps) {
         <button
           onClick={goNext}
           disabled={!hasNext}
+          aria-label="Next tab"
           className="flex items-center gap-1.5 font-heading text-sm font-semibold text-ink-muted hover:text-ink transition-colors disabled:opacity-20 disabled:pointer-events-none min-h-[44px]"
         >
           {hasNext && <span className="hidden sm:inline capitalize">{tabIds[currentIndex + 1]}</span>}

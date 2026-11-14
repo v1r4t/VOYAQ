@@ -25,6 +25,7 @@ export default function LatestPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/dashboard"
+          aria-label="Back to dashboard"
           className="flex h-10 w-10 items-center justify-center rounded-bruted border-2 border-ink/10 transition-colors hover:bg-ink/5"
         >
           <ArrowLeft className="h-5 w-5" />
@@ -71,7 +72,6 @@ export default function LatestPage() {
               Advisories
             </h2>
             <GovAdvisories state={selectedState} />
-            <GovAdvisoriesEmpty state={selectedState} />
           </div>
 
           <div className="space-y-4">
@@ -80,26 +80,9 @@ export default function LatestPage() {
               Weather Alerts
             </h2>
             <WeatherAlerts state={selectedState} />
-            <WeatherAlertsEmpty state={selectedState} />
           </div>
         </div>
       </div>
     </main>
-  );
-}
-
-function GovAdvisoriesEmpty({ state }: { state: string }) {
-  return (
-    <p className="text-center text-sm text-ink-muted">
-      No active advisories for {state}
-    </p>
-  );
-}
-
-function WeatherAlertsEmpty({ state }: { state: string }) {
-  return (
-    <p className="text-center text-sm text-ink-muted">
-      No weather alerts for {state}
-    </p>
   );
 }

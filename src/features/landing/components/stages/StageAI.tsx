@@ -42,8 +42,8 @@ export function StageAI({
 }: {
   scrollYProgress: MotionValue<number>;
 }) {
-  const start = 0.65;
-  const end = 0.78;
+  const start = 0.37;
+  const end = 0.65;
 
   const stageOpacity = useStageOpacity(scrollYProgress, start, end);
 

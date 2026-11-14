@@ -7,10 +7,10 @@
   <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=flat-square&logo=tailwind-css&logoColor=white" alt="Tailwind CSS"></a>
   <a href="https://supabase.com/"><img src="https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase"></a>
   <br>
-  <a href="https://travo-sable.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-voyaq.app-000?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo"></a>
+  <a href="https://voyaq.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-voyaq.vercel.app-000?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo"></a>
   <a href="./CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://github.com/geezdock/VOYAQ/issues"><img src="https://img.shields.io/github/issues/geezdock/VOYAQ?style=flat-square" alt="Issues"></a>
-  <img src="https://img.shields.io/badge/170_tests-passing-success?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/175_tests-passing-success?style=flat-square" alt="Tests">
 </p>
 
 <h1 align="center">VOYAQ</h1>
@@ -108,6 +108,7 @@ Open [http://localhost:3000](http://localhost:3000). The app works entirely with
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anonymous key |
+| `NEXT_PUBLIC_SITE_URL` | No | Canonical origin for metadata/sitemap (defaults to `https://voyaq.vercel.app`) |
 | `GEMINI_API_KEY` | No | Google Gemini AI (AI tips, itineraries, budget) |
 | `NEXT_PUBLIC_DEV_AUTH` | No | Bypass Supabase auth for local dev |
 | `NEXT_PUBLIC_SENTRY_DSN` | No | Sentry error tracking (leave blank to disable) |
@@ -158,7 +159,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for full details.
 
 ## Testing
 
-**170 tests** across **20 test files**. Tests are co-located with source files in `__tests__/` directories.
+**175 tests** across **21 test files**. Tests are co-located with source files in `__tests__/` directories.
 
 | Area | Tests |
 |---|---|

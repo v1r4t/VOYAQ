@@ -7,6 +7,7 @@ import { AuthProvider } from "@/shared/providers/AuthContext";
 import { AnalyticsProvider } from "@/shared/providers/AnalyticsProvider";
 import { GlobalToast } from "@/shared/components/GlobalToast";
 import { JsonLd } from "@/shared/components/JsonLd";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -28,7 +29,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://voyaq.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "VOYAQ — Plan trips. Together.",
     template: "%s | VOYAQ",
@@ -41,14 +42,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://voyaq.app",
+    url: SITE_URL,
     siteName: "VOYAQ",
     title: "VOYAQ — Plan trips. Together.",
     description:
       "Collaborative group travel planner for Indian students. Budget, vote, and build itineraries as a squad.",
     images: [
       {
-        url: "https://voyaq.app/og-image.png",
+        url: `${SITE_URL}/og-image.png`,
         width: 1200,
         height: 630,
         alt: "VOYAQ — Plan trips. Together.",
@@ -62,7 +63,7 @@ export const metadata: Metadata = {
     title: "VOYAQ — Plan trips. Together.",
     description:
       "Collaborative group travel planner for Indian students. Budget, vote, and build itineraries as a squad.",
-    images: ["https://voyaq.app/og-image.png"],
+    images: [`${SITE_URL}/og-image.png`],
   },
   icons: {
     icon: "/icon.svg",
@@ -95,14 +96,14 @@ export default function RootLayout({
               {
                 "@type": "Organization",
                 name: "VOYAQ",
-                url: "https://voyaq.app",
-                logo: "https://voyaq.app/icon.svg",
+                url: SITE_URL,
+                logo: `${SITE_URL}/icon.svg`,
                 sameAs: ["https://twitter.com/voyaqapp"],
               },
               {
                 "@type": "WebSite",
                 name: "VOYAQ",
-                url: "https://voyaq.app",
+                url: SITE_URL,
                 description:
                   "Collaborative group travel planner for Indian students. Budget, vote, and build itineraries as a squad.",
               },

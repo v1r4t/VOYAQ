@@ -13,6 +13,7 @@
 |---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project settings | Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase project settings | Anonymous key |
+| `NEXT_PUBLIC_SITE_URL` | No | — | Canonical origin for metadata/sitemap (defaults to `https://voyaq.vercel.app`) |
 | `GEMINI_API_KEY` | No | Google AI Studio | AI itinerary, budget, and tips |
 | `NEXT_PUBLIC_DEV_AUTH` | No | — | Set to `true` for dev only |
 | `NEXT_PUBLIC_SENTRY_DSN` | No | Sentry project settings | Error tracking |
@@ -182,6 +183,6 @@ Targets for production deployment:
 
 ## Domain & SSL
 
-- Domain: `voyaq.app` (or your custom domain)
+- Domain: `voyaq.vercel.app` (or your custom domain)
 - SSL: Vercel provisions automatic SSL certificates via Let's Encrypt
 - Redirect: `http://` → `https://`, `www.` → `apex` handled by Vercel

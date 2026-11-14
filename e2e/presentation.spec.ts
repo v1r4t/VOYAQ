@@ -64,4 +64,23 @@ test.describe("Presentation deck", () => {
     await expect(page.locator("#notes")).toBeVisible();
     await expect(page.locator("#notes")).not.toBeEmpty();
   });
+
+  test("serves every presentation asset", async ({ request }) => {
+    const assets = [
+      "hero.webp",
+      "dashboard.webp",
+      "workspace.webp",
+      "hub-overview.webp",
+      "hub-map.webp",
+      "itinerary.webp",
+      "expenses.webp",
+      "mobile-hub.webp",
+      "demo-qr.svg",
+    ];
+    for (const asset of assets) {
+      const response = await request.get(`/presentation/assets/${asset}`);
+      expect(response.status(), asset).toBe(200);
+      expect((await response.body()).byteLength, asset).toBeGreaterThan(1000);
+    }
+  });
 });

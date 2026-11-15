@@ -19,6 +19,8 @@
 # production
 /build
 /.ppt-build/
+# generated presentation artifacts (kept locally, not deployed from git)
+/public/presentation/
 
 # misc
 .DS_Store

@@ -74,7 +74,7 @@ export default function CurrencyConverter() {
           })}`;
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-6">
+    <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           href="/toolkit"
@@ -179,6 +179,6 @@ export default function CurrencyConverter() {
           </tbody>
         </table>
       </div>
-    </main>
+    </div>
   );
 }

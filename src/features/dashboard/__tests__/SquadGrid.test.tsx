@@ -1,7 +1,22 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { SquadGrid } from "@/features/dashboard/components/SquadGrid";
 import type { Squad } from "@/types/squad";
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...props
+  }: {
+    href: string;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 function makeSquad(id: string, name: string): Squad {
   return {
@@ -23,21 +38,15 @@ function makeSquad(id: string, name: string): Squad {
 }
 
 describe("SquadGrid", () => {
-  const onSelect = vi.fn();
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("renders all squads", () => {
     const squads = [makeSquad("1", "Goa"), makeSquad("2", "Manali")];
-    render(<SquadGrid squads={squads} onSelect={onSelect} />);
+    render(<SquadGrid squads={squads} memberId="me" />);
     expect(screen.getByText("Goa")).toBeInTheDocument();
     expect(screen.getByText("Manali")).toBeInTheDocument();
   });
 
   it("renders empty grid for empty array", () => {
-    const { container } = render(<SquadGrid squads={[]} onSelect={onSelect} />);
+    const { container } = render(<SquadGrid squads={[]} memberId="me" />);
     expect(container.firstChild).toBeInTheDocument();
     expect(screen.queryByText("Goa")).not.toBeInTheDocument();
   });

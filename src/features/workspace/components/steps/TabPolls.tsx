@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, X, Check } from "lucide-react";
 import type { Squad, Poll } from "@/types/squad";
 import { useSquad } from "@/shared/providers/SquadContext";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 
 interface TabPollsProps {
   squad: Squad;
@@ -16,18 +17,25 @@ export function TabPolls({ squad, onUpdate }: TabPollsProps) {
   const [showCreate, setShowCreate] = useState(false);
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", ""]);
+  const [pollToDelete, setPollToDelete] = useState<Poll | null>(null);
 
   function handleCreate() {
     if (!question.trim() || options.filter((o) => o.trim()).length < 2) return;
 
     const uid = currentUserId || "me";
     const newPoll: Poll = {
-      id: `poll-${Date.now()}`,
+      id:
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `poll-${Date.now()}`,
       question: question.trim(),
       options: options
         .filter((o) => o.trim())
-        .map((label, i) => ({
-          id: `opt-${Date.now()}-${i}`,
+        .map((label) => ({
+          id:
+            typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID()
+              : `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           label: label.trim(),
           votes: [],
         })),
@@ -188,12 +196,15 @@ export function TabPolls({ squad, onUpdate }: TabPollsProps) {
               <p className="font-heading text-base font-bold text-ink">
                 {poll.question}
               </p>
-              <button
-                onClick={() => handleDeletePoll(poll.id)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-surface-alt rounded transition-colors shrink-0"
-              >
-                <X className="w-4 h-4 text-ink-muted" />
-              </button>
+              {isMe(poll.createdBy) && (
+                <button
+                  onClick={() => setPollToDelete(poll)}
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-surface-alt rounded transition-colors shrink-0"
+                  aria-label={`Delete poll: ${poll.question}`}
+                >
+                  <X className="w-4 h-4 text-ink-muted" />
+                </button>
+              )}
             </div>
 
             <div className="space-y-3">
@@ -254,6 +265,23 @@ export function TabPolls({ squad, onUpdate }: TabPollsProps) {
           </motion.div>
         );
       })}
+
+      <ConfirmDialog
+        open={!!pollToDelete}
+        title="Delete this poll?"
+        message={
+          pollToDelete
+            ? `"${pollToDelete.question}" and its votes will be removed.`
+            : ""
+        }
+        confirmLabel="Delete poll"
+        destructive
+        onCancel={() => setPollToDelete(null)}
+        onConfirm={() => {
+          if (pollToDelete) handleDeletePoll(pollToDelete.id);
+          setPollToDelete(null);
+        }}
+      />
     </div>
   );
 }

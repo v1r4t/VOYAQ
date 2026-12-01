@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import Link from "next/link";
-import { ArrowLeft, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { DESTINATION_CATALOG } from "@/constants/destinations";
 import { StateNews } from "@/features/intel/StateNews";
 import { GovAdvisories } from "@/features/intel/GovAdvisories";
@@ -21,21 +20,12 @@ export default function LatestPage() {
   );
 
   return (
-    <main className="mx-auto max-w-4xl space-y-8 p-6">
-      <div className="flex items-center gap-4">
-        <Link
-          href="/dashboard"
-          aria-label="Back to dashboard"
-          className="flex h-10 w-10 items-center justify-center rounded-bruted border-2 border-ink/10 transition-colors hover:bg-ink/5"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold">Latest & Intel</h1>
-          <p className="text-sm text-ink-muted">
-            Travel news, advisories & alerts by state
-          </p>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-8">
+      <div className="min-w-0 flex-1">
+        <h1 className="font-display text-2xl font-bold text-ink">Latest & Intel</h1>
+        <p className="text-sm text-ink-muted">
+          Travel news, advisories & alerts by state
+        </p>
       </div>
 
       <label className="block">
@@ -83,6 +73,6 @@ export default function LatestPage() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

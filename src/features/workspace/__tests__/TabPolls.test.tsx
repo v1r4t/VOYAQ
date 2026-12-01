@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { TabPolls } from "@/features/workspace/components/steps/TabPolls";
 import type { Squad, Poll } from "@/types/squad";
 
@@ -223,8 +223,9 @@ describe("TabPolls", () => {
     };
     const squad = makeSquad({ polls: [poll] });
     render(<TabPolls squad={squad} onUpdate={onUpdate} />);
-    const deleteBtn = screen.getByRole("button", { name: "" });
-    fireEvent.click(deleteBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Delete poll: Best food/ }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete poll" }));
     const updated = onUpdate.mock.calls[0][0];
     expect(updated.polls).toHaveLength(0);
   });

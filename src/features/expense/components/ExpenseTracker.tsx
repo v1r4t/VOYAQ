@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, DollarSign, Users, Wallet } from "lucide-react";
 import type { Squad } from "@/types/squad";
 import { useSquad } from "@/shared/providers/SquadContext";
@@ -9,6 +10,7 @@ import { AddExpenseForm } from "./AddExpenseForm";
 import { ExpenseList } from "./ExpenseList";
 import { SettlementMatrix } from "./SettlementMatrix";
 import { PerPersonBreakdown } from "./PerPersonBreakdown";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 
 interface ExpenseTrackerProps {
   squad: Squad;
@@ -17,15 +19,16 @@ interface ExpenseTrackerProps {
 
 export function ExpenseTracker({ squad, onBack }: ExpenseTrackerProps) {
   const { updateMember } = useSquad();
-  const { expenses, summary, addExpense, removeExpense, clearExpenses } = useExpenses(
+  const { expenses, summary, loading, error, addExpense, removeExpense, clearExpenses } = useExpenses(
     squad.id,
     squad.members.map((m) => m.id),
   );
+  const [showClear, setShowClear] = useState(false);
 
   return (
     <div className="min-h-screen">
       <header className="border-b border-ink/10 bg-surface-card">
-        <div className="max-w-3xl mx-auto px-4 flex items-center justify-between h-14">
+        <div className="max-w-3xl mx-auto px-4 flex items-center justify-between h-14 relative">
           <button
             onClick={onBack}
             className="flex items-center gap-1.5 font-heading text-sm font-semibold text-ink-muted hover:text-ink transition-colors"
@@ -41,6 +44,19 @@ export function ExpenseTracker({ squad, onBack }: ExpenseTrackerProps) {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+        {error && (
+          <div role="alert" className="rounded-bruted border-2 border-error/30 bg-error/5 px-4 py-3 font-heading text-sm text-error">
+            Couldn&apos;t load expenses: {error}
+          </div>
+        )}
+
+        {loading && (
+          <div role="status" aria-label="Loading expenses" className="space-y-3">
+            <div className="h-24 w-full bg-surface-alt rounded-[12px] animate-pulse" />
+            <div className="h-16 w-full bg-surface-alt rounded-[12px] animate-pulse" />
+          </div>
+        )}
+
         {/* Summary bar */}
         <div className="border-2 border-ink rounded-[12px] bg-white shadow-bruted-sm overflow-hidden">
           <div className="p-4 sm:p-5">
@@ -87,7 +103,7 @@ export function ExpenseTracker({ squad, onBack }: ExpenseTrackerProps) {
             </div>
             {expenses.length > 0 && (
               <button
-                onClick={clearExpenses}
+                onClick={() => setShowClear(true)}
                 className="font-mono text-[10px] font-bold text-error hover:text-error/80 transition-colors px-2 py-1 min-h-[44px]"
               >
                 Clear All
@@ -121,6 +137,19 @@ export function ExpenseTracker({ squad, onBack }: ExpenseTrackerProps) {
           <SettlementMatrix settlements={summary.settlements} members={squad.members} />
         </div>
       </main>
+
+      <ConfirmDialog
+        open={showClear}
+        title="Clear all expenses?"
+        message="Every logged expense for this trip will be removed. This can't be undone."
+        confirmLabel="Clear expenses"
+        destructive
+        onCancel={() => setShowClear(false)}
+        onConfirm={() => {
+          clearExpenses();
+          setShowClear(false);
+        }}
+      />
     </div>
   );
 }

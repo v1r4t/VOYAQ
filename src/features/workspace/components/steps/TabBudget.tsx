@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { AlertTriangle, Sparkles, Check, Lock, Unlock } from "lucide-react";
+import { AlertTriangle, Sparkles, Check, Lock } from "lucide-react";
 import type { Squad } from "@/types/squad";
 import { useSquad } from "@/shared/providers/SquadContext";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
+import { budgetTarget } from "@/utils/budget";
 
 interface TabBudgetProps {
   squad: Squad;
@@ -16,26 +18,27 @@ export function TabBudget({ squad, onUpdate }: TabBudgetProps) {
   const [myBudget, setMyBudget] = useState(
     squad.budgetPreferences.find((p) => isMe(p.memberId))?.amount || 5000
   );
+  const [showUnlock, setShowUnlock] = useState(false);
 
-  const totalPrefs = squad.budgetPreferences.length;
+  const memberIds = new Set(squad.members.map((member) => member.id));
+  const activePrefs = squad.budgetPreferences.filter((pref) =>
+    memberIds.has(pref.memberId),
+  );
+
+  const totalPrefs = activePrefs.length;
   const totalMembers = squad.members.length;
   const participationPct = totalMembers > 0 ? Math.round((totalPrefs / totalMembers) * 100) : 0;
-  const amounts = [...new Set(squad.budgetPreferences.map((p) => p.amount))].sort(
+  const amounts = [...new Set(activePrefs.map((p) => p.amount))].sort(
     (a, b) => a - b
   );
 
   const groups = amounts.map((amount) => {
-    const count = squad.budgetPreferences.filter((p) => p.amount === amount).length;
+    const count = activePrefs.filter((p) => p.amount === amount).length;
     return { amount, count, pct: totalPrefs > 0 ? Math.round((count / totalPrefs) * 100) : 0 };
   });
 
-  const hasConflict = amounts.length > 1;
-  const avgBudget =
-    totalPrefs > 0
-      ? Math.round(
-          squad.budgetPreferences.reduce((sum, p) => sum + p.amount, 0) / totalPrefs
-        )
-      : 5000;
+  const hasSpread = amounts.length > 1;
+  const targetBudget = budgetTarget(activePrefs.map((p) => p.amount));
 
   const isLocked = squad.lockedBudget !== undefined;
   const canLock = participationPct >= 50 && totalPrefs > 1;
@@ -56,11 +59,12 @@ export function TabBudget({ squad, onUpdate }: TabBudgetProps) {
   }
 
   function handleLockBudget() {
-    onUpdate({ ...squad, lockedBudget: avgBudget, budgetPerPerson: avgBudget });
+    onUpdate({ ...squad, lockedBudget: targetBudget });
   }
 
   function handleUnlockBudget() {
     onUpdate({ ...squad, lockedBudget: undefined });
+    setShowUnlock(false);
   }
 
   const formatRupee = (n: number) =>
@@ -85,7 +89,7 @@ export function TabBudget({ squad, onUpdate }: TabBudgetProps) {
               </div>
             </div>
             <button
-              onClick={handleUnlockBudget}
+              onClick={() => setShowUnlock(true)}
               className="font-heading text-xs font-bold text-ink-muted hover:text-error transition-colors min-h-[44px] py-2"
             >
               Unlock
@@ -115,6 +119,7 @@ export function TabBudget({ squad, onUpdate }: TabBudgetProps) {
               value={myBudget}
               onChange={(e) => setMyBudget(parseInt(e.target.value) || 0)}
               disabled={isLocked}
+              aria-label="Your budget per person in rupees"
               className="brut-input w-full rounded-l-none font-mono text-lg disabled:opacity-50"
             />
           </div>
@@ -146,11 +151,11 @@ export function TabBudget({ squad, onUpdate }: TabBudgetProps) {
             <span className="font-mono text-xs font-bold text-ink-muted uppercase tracking-wider">
               Budget Preferences
             </span>
-            {hasConflict && (
-              <div className="flex items-center gap-1.5 bg-error/10 border border-error/30 rounded-full px-3 py-1">
-                <AlertTriangle className="w-4 h-4 text-error" />
-                <span className="font-heading text-xs font-bold text-error">
-                  Conflict
+            {hasSpread && (
+              <div className="flex items-center gap-1.5 bg-warning/10 border border-warning/30 rounded-full px-3 py-1">
+                <AlertTriangle className="w-4 h-4 text-warning" />
+                <span className="font-heading text-xs font-bold text-warning">
+                  Different budgets
                 </span>
               </div>
             )}
@@ -187,17 +192,17 @@ export function TabBudget({ squad, onUpdate }: TabBudgetProps) {
             </div>
             <div>
               <p className="font-heading text-sm font-bold text-ink">
-                Recommended Budget
+                Squad target
               </p>
               <p className="font-mono text-[10px] text-ink-muted">
-                Based on group preferences
+                Median of everyone&apos;s budgets, rounded to ₹100
               </p>
             </div>
           </div>
 
           <div className="flex items-baseline gap-2 mb-4">
             <span className="font-display text-3xl sm:text-4xl font-extrabold text-ink">
-              {formatRupee(avgBudget)}
+              {formatRupee(targetBudget)}
             </span>
             <span className="font-heading text-sm text-ink-muted">/person</span>
           </div>
@@ -215,7 +220,7 @@ export function TabBudget({ squad, onUpdate }: TabBudgetProps) {
               className="brut-btn w-full text-sm min-h-[44px]"
             >
               <Lock className="w-4 h-4 mr-1.5 inline" />
-              Lock Budget at {formatRupee(avgBudget)}
+              Lock Budget at {formatRupee(targetBudget)}
             </button>
           ) : (
             <div className="text-center py-2">
@@ -226,6 +231,16 @@ export function TabBudget({ squad, onUpdate }: TabBudgetProps) {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={showUnlock}
+        title="Unlock the budget?"
+        message="The squad target will be cleared and members can change their budgets again."
+        confirmLabel="Unlock"
+        destructive
+        onCancel={() => setShowUnlock(false)}
+        onConfirm={handleUnlockBudget}
+      />
     </div>
   );
 }

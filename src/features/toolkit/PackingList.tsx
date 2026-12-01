@@ -138,7 +138,7 @@ export default function PackingList() {
   const pct = total > 0 ? Math.round((checked / total) * 100) : 0;
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-6">
+    <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           href="/toolkit"
@@ -210,6 +210,6 @@ export default function PackingList() {
       >
         Reset all
       </button>
-    </main>
+    </div>
   );
 }

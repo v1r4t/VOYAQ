@@ -168,13 +168,13 @@ describe("mapRowToSquad relational collections", () => {
     ]);
   });
 
-  it("parses date_proposals from date_proposals_json", () => {
+  it("falls back to date_proposals_json when there are no relational rows", () => {
     const squad = mapRowToSquad(
       squadRow({
         date_proposals_json: JSON.stringify([
           { id: "p1", startDate: "2024-02-01", endDate: "2024-02-05", proposedBy: "m1", votes: ["m1"], createdAt: "2024-01-01T00:00:00.000Z" },
         ]),
-        date_proposals: [{ id: "other" }],
+        date_proposals: [],
       }),
     );
 
@@ -183,15 +183,26 @@ describe("mapRowToSquad relational collections", () => {
     ]);
   });
 
-  it("treats an empty date_proposals_json array as an empty list (overrides relational rows)", () => {
+  it("prefers normalized date proposals over legacy JSON", () => {
     const squad = mapRowToSquad(
       squadRow({
-        date_proposals_json: "[]",
-        date_proposals: [{ id: "p1", start_date: "2024-02-01", end_date: "2024-02-05", proposed_by: "m1" }],
+        date_proposals_json: JSON.stringify([
+          { id: "old", startDate: "2024-01-01", endDate: "2024-01-02", proposedBy: "m1", votes: [], createdAt: "2024-01-01T00:00:00.000Z" },
+        ]),
+        date_proposals: [
+          {
+            id: "p1",
+            start_date: "2024-02-01",
+            end_date: "2024-02-05",
+            proposed_by: "m1",
+            date_proposal_votes: [{ member_id: "m2" }],
+          },
+        ],
       }),
     );
 
-    expect(squad.dateProposals).toEqual([]);
+    expect(squad.dateProposals[0].id).toBe("p1");
+    expect(squad.dateProposals[0].votes).toEqual(["m2"]);
   });
 
   it("maps relational polls with nested options and votes", () => {
@@ -226,28 +237,41 @@ describe("mapRowToSquad relational collections", () => {
     ]);
   });
 
-  it("parses polls from polls_json", () => {
+  it("falls back to polls_json when there are no relational rows", () => {
     const squad = mapRowToSquad(
       squadRow({
         polls_json: JSON.stringify([
           { id: "poll1", question: "Which city?", createdBy: "m1", createdAt: "2024-01-01T00:00:00.000Z", options: [{ id: "opt1", label: "Goa", votes: ["m1"] }] },
         ]),
-        polls: [{ id: "other" }],
+        polls: [],
       }),
     );
 
     expect(squad.polls[0].options[0]).toEqual({ id: "opt1", label: "Goa", votes: ["m1"] });
   });
 
-  it("treats an empty polls_json array as an empty list (overrides relational rows)", () => {
+  it("prefers normalized polls over legacy JSON", () => {
     const squad = mapRowToSquad(
       squadRow({
-        polls_json: "[]",
-        polls: [{ id: "poll1" }],
+        polls_json: JSON.stringify([
+          { id: "old", question: "Old", createdBy: "m1", createdAt: "2024-01-01T00:00:00.000Z", options: [] },
+        ]),
+        polls: [
+          {
+            id: "poll1",
+            question: "Which city?",
+            created_by: "m1",
+            created_at: "2024-01-01T00:00:00.000Z",
+            poll_options: [
+              { id: "opt1", label: "Goa", poll_votes: [{ member_id: "m2" }] },
+            ],
+          },
+        ],
       }),
     );
 
-    expect(squad.polls).toEqual([]);
+    expect(squad.polls[0].id).toBe("poll1");
+    expect(squad.polls[0].options[0].votes).toEqual(["m2"]);
   });
 });
 

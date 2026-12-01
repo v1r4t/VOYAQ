@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { TripView } from "@/features/trip/components/TripView";
 import type { Squad } from "@/types/squad";
 
@@ -15,7 +15,12 @@ vi.mock("@/shared/providers/SquadContext", () => ({
     updateSquad: mockUpdateSquad,
     isMe: (id: string) => id === "me",
     currentUserId: "me",
+    showToast: vi.fn(),
   }),
+}));
+
+vi.mock("@/features/trip/components/TripExpenseSummary", () => ({
+  TripExpenseSummary: () => null,
 }));
 
 function makeSquad(overrides: Partial<Squad> = {}): Squad {
@@ -95,28 +100,31 @@ describe("TripView", () => {
   it("opens cancel confirmation modal", () => {
     render(<TripView squad={makeSquad()} onBack={onBack} />);
     fireEvent.click(screen.getByText("Cancel"));
-    expect(screen.getByText("Cancel Trip?")).toBeInTheDocument();
+    expect(screen.getByText("Cancel this trip?")).toBeInTheDocument();
   });
 
-  it("closes cancel confirmation on Keep Trip", () => {
+  it("closes cancel confirmation on Keep trip", async () => {
+    vi.useRealTimers();
     render(<TripView squad={makeSquad()} onBack={onBack} />);
     fireEvent.click(screen.getByText("Cancel"));
-    fireEvent.click(screen.getByText("Keep Trip"));
-    expect(screen.queryByText("Cancel Trip?")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Keep trip"));
+    await waitFor(() =>
+      expect(screen.queryByText("Cancel this trip?")).not.toBeInTheDocument(),
+    );
   });
 
-  it("calls updateSquad with cancelled status on Yes, Cancel", () => {
+  it("calls updateSquad with cancelled status on confirm", () => {
     render(<TripView squad={makeSquad()} onBack={onBack} />);
     fireEvent.click(screen.getByText("Cancel"));
-    fireEvent.click(screen.getByText("Yes, Cancel"));
+    fireEvent.click(screen.getByText("Yes, cancel"));
     expect(mockUpdateSquad).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }));
   });
 
-  it("calls updateSquad and router.push on Book Again", () => {
+  it("calls updateSquad and router.push on Book Again without clearing the plan", () => {
     render(<TripView squad={makeSquad({ status: "cancelled" })} onBack={onBack} />);
     fireEvent.click(screen.getByText("Book Again"));
     expect(mockUpdateSquad).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "planning", lockedDestination: undefined, lockedBudget: undefined, lockedDates: undefined }),
+      expect.objectContaining({ status: "planning", lockedDestination: "Goa" }),
     );
     expect(mockPush).toHaveBeenCalledWith("/workspace/squad-1");
   });

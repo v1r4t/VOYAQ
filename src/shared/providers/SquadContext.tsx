@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from "react";
 import { useAuth } from "@/shared/providers/AuthContext";
 import { SquadRepository } from "@/lib/repositories/squad";
+import type { InvitePreview } from "@/lib/repositories/squad";
 import type { Squad, SquadMember } from "@/types/squad";
 
 const VALID_COLORS = [
@@ -30,6 +31,9 @@ interface SquadContextValue {
   addSquad: (squad: Squad) => Promise<Squad>;
   deleteSquad: (id: string) => Promise<void>;
   joinSquad: (inviteCode: string) => Promise<{ squadId?: string; error?: string }>;
+  previewInvite: (inviteCode: string) => Promise<InvitePreview | null>;
+  refreshSquads: () => Promise<void>;
+  clearError: () => void;
   retryFailedMutations: () => Promise<void>;
   toast: string | null;
   showToast: (message: string) => void;
@@ -56,6 +60,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const dismissToast = useCallback(() => setToast(null), []);
 
   const currentUserId = user?.id ?? null;
+  const squadIdsKey = squads.map((s) => s.id).sort().join(",");
 
   const isMe = useCallback(
     (id: string) => id === "me" || id === currentUserId,
@@ -66,6 +71,24 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     (id: string) => squads.find((s) => s.id === id),
     [squads],
   );
+
+  const clearError = useCallback(() => setError(null), []);
+
+  const refreshSquads = useCallback(async () => {
+    const repo = repoRef.current;
+    if (!repo || !currentUserId) return;
+    try {
+      const fresh = await repo.fetchUserSquadsFresh(currentUserId);
+      setSquads(fresh);
+      previousRef.current = new Map(fresh.map((s) => [s.id, s]));
+      setSyncStatus("synced");
+      setLastSyncedAt(new Date().toISOString());
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to refresh squads");
+      setSyncStatus("error");
+    }
+  }, [currentUserId]);
 
   // Init repository
   useEffect(() => {
@@ -106,6 +129,24 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         setLastSyncedAt(fromCache ? null : new Date().toISOString());
         setSyncStatus("synced");
         setPendingMutations(repoRef.current!.getPendingCount());
+
+        // A cache hit renders instantly, then revalidates in the background so
+        // the session does not stay on stale data until a reload.
+        if (fromCache) {
+          repoRef.current!
+            .fetchUserSquadsFresh(currentUserId)
+            .then((fresh) => {
+              if (cancelled) return;
+              setSquads(fresh);
+              previousRef.current = new Map(fresh.map((s) => [s.id, s]));
+              setLastSyncedAt(new Date().toISOString());
+              setSyncStatus("synced");
+            })
+            .catch(() => {
+              if (cancelled) return;
+              setSyncStatus("error");
+            });
+        }
       })
       .catch((err) => {
         if (cancelled) return;
@@ -152,17 +193,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       subscribed.clear();
       setIsRealtimeConnected(false);
     };
-    // Only re-run when squad count changes, not on every squad data change
+    // Only re-run when the set of squad ids changes, not on every data change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [squads.length]);
+  }, [squadIdsKey]);
 
-  // Periodically check pending mutation count
+  // Periodically check the offline queue. Idle sessions stay quiet.
   useEffect(() => {
     const interval = setInterval(() => {
-      if (repoRef.current) {
-        setPendingMutations(repoRef.current.getPendingCount());
-      }
-    }, 5000);
+      if (!repoRef.current) return;
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      if (repoRef.current.getPendingCount() === 0) return;
+      setPendingMutations(repoRef.current.getPendingCount());
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -268,22 +310,57 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         .then((result) => {
           if (result.conflict) {
             setSyncStatus("conflict");
+            setError("Another member updated this squad. Showing their latest version.");
             showToast("Sync conflict detected — another member updated this squad");
             setSquads((prev) =>
               prev.map((s) =>
                 s.id === updated.id ? result.conflict!.serverState : s,
               ),
             );
-          } else if (result.error) {
+            previousRef.current.set(updated.id, result.conflict.serverState);
+            return;
+          }
+
+          if (result.error) {
             setSyncStatus("error");
             setError(result.error);
-          } else {
-            setSyncStatus("synced");
-            setLastSyncedAt(new Date().toISOString());
+            showToast(`Couldn't save: ${result.error}`);
+
+            if (result.data) {
+              // Some of the change may have landed. Prefer the server's view
+              // over rolling back to a state that is also wrong.
+              setSquads((prev) =>
+                prev.map((s) => (s.id === updated.id ? result.data! : s)),
+              );
+              previousRef.current.set(updated.id, result.data);
+            } else if (prevSquad) {
+              setSquads((prev) =>
+                prev.map((s) => (s.id === updated.id ? prevSquad : s)),
+              );
+              previousRef.current.set(updated.id, prevSquad);
+            }
+            return;
           }
+
+          if (result.data) {
+            setSquads((prev) =>
+              prev.map((s) => (s.id === updated.id ? result.data! : s)),
+            );
+            previousRef.current.set(updated.id, result.data);
+          }
+          setSyncStatus("synced");
+          setError(null);
+          setLastSyncedAt(new Date().toISOString());
         })
-        .catch(() => {
+        .catch((err) => {
           setSyncStatus("error");
+          setError(err instanceof Error ? err.message : "Failed to save changes");
+          if (prevSquad) {
+            setSquads((prev) =>
+              prev.map((s) => (s.id === updated.id ? prevSquad : s)),
+            );
+            previousRef.current.set(updated.id, prevSquad);
+          }
         });
     },
     [showToast],
@@ -363,6 +440,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const previewInvite = useCallback(
+    async (inviteCode: string): Promise<InvitePreview | null> => {
+      const repo = repoRef.current;
+      if (!repo) return null;
+      return repo.getInvitePreview(inviteCode);
+    },
+    [],
+  );
+
   return (
     <SquadContext.Provider
       value={{
@@ -381,6 +467,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         addSquad,
         deleteSquad,
         joinSquad,
+        previewInvite,
+        refreshSquads,
+        clearError,
         retryFailedMutations,
         toast,
         showToast,

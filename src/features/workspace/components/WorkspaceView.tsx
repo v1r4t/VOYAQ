@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -11,6 +11,7 @@ import {
   MapPin,
   Calendar,
   DollarSign,
+  Clock,
   Zap,
   Trash2,
 } from "lucide-react";
@@ -43,10 +44,21 @@ const tabs: { id: WorkspaceTab; label: string; icon: typeof Users }[] = [
   { id: "polls", label: "Polls", icon: BarChart3 },
 ];
 
+const tabIds = tabs.map((tab) => tab.id);
+
+function isWorkspaceTab(value: string | null): value is WorkspaceTab {
+  return !!value && tabIds.includes(value as WorkspaceTab);
+}
+
 export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { isRealtimeConnected, isMe, deleteSquad } = useSquad();
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("squad");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => {
+    const requested = searchParams.get("tab");
+    return isWorkspaceTab(requested) ? requested : "squad";
+  });
   const [showSummary, setShowSummary] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
@@ -56,6 +68,27 @@ export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
   const hasDates = !!squad.lockedDates;
   const allLocked = hasDest && hasBudget && hasDates;
   const lockCount = [hasDest, hasBudget, hasDates].filter(Boolean).length;
+
+  function selectTab(tab: WorkspaceTab) {
+    setActiveTab(tab);
+    router.replace(`${pathname}?tab=${tab}`, { scroll: false });
+  }
+
+  function handleTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const current = tabIds.indexOf(activeTab);
+    let next = current;
+
+    if (event.key === "ArrowRight") next = (current + 1) % tabIds.length;
+    else if (event.key === "ArrowLeft") next = (current - 1 + tabIds.length) % tabIds.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabIds.length - 1;
+    else return;
+
+    event.preventDefault();
+    const nextTab = tabIds[next];
+    selectTab(nextTab);
+    document.getElementById(`workspace-tab-${nextTab}`)?.focus();
+  }
 
   // Track individual lock events when squad state transitions
   const prevLocksRef = useRef(
@@ -117,6 +150,20 @@ export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
     }
   }
 
+  const missingVotes = squad.members.filter(
+    (member) => !squad.votes.some((vote) => vote.memberId === member.id),
+  );
+  const missingBudgets = squad.members.filter(
+    (member) => !squad.budgetPreferences.some((pref) => pref.memberId === member.id),
+  );
+  const waitingMembers = squad.members.filter(
+    (member) =>
+      missingVotes.some((m) => m.id === member.id) ||
+      missingBudgets.some((m) => m.id === member.id),
+  );
+  const othersWaiting = waitingMembers.filter((member) => !isMe(member.id));
+  const iAmWaiting = waitingMembers.some((member) => isMe(member.id));
+
   return (
     <div>
       <div className="flex items-center gap-4 mb-6">
@@ -165,8 +212,61 @@ export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
         )}
       </div>
 
-      {/* Tab navigation */}
-      <div className="border-b border-ink/10 mb-6 overflow-x-auto">
+      {!allLocked && waitingMembers.length > 0 && (
+        <div className="flex items-center gap-3 border-2 border-dashed border-ink/15 rounded-bruted bg-surface-alt/40 px-4 py-3 mb-4">
+          <Clock className="w-4 h-4 text-ink-muted shrink-0" />
+          <p className="font-heading text-xs text-ink-muted flex-1 min-w-0">
+            {iAmWaiting && othersWaiting.length > 0 ? (
+              <>
+                You and{" "}
+                <span className="font-bold text-ink">
+                  {othersWaiting.length} other
+                  {othersWaiting.length !== 1 ? "s" : ""}
+                </span>{" "}
+                still need to vote or set a budget
+              </>
+            ) : iAmWaiting ? (
+              <>You still need to vote or set a budget</>
+            ) : (
+              <>
+                Waiting on{" "}
+                <span className="font-bold text-ink">
+                  {othersWaiting.length} other
+                  {othersWaiting.length !== 1 ? "s" : ""}
+                </span>{" "}
+                to vote or set a budget
+              </>
+            )}
+          </p>
+          {othersWaiting.length > 0 && (
+            <div className="flex items-center gap-1">
+              {othersWaiting.slice(0, 5).map((member) => (
+                <div
+                  key={member.id}
+                  className={`w-6 h-6 rounded-full ${member.color} flex items-center justify-center ring-2 ring-surface`}
+                  title={member.name}
+                >
+                  <span className="text-[9px] font-heading font-bold text-white">
+                    {member.initial}
+                  </span>
+                </div>
+              ))}
+              {othersWaiting.length > 5 && (
+                <span className="font-mono text-[10px] text-ink-muted">
+                  +{othersWaiting.length - 5}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div
+        className="border-b border-ink/10 mb-6 overflow-x-auto"
+        role="tablist"
+        aria-label="Workspace sections"
+        onKeyDown={handleTabKeyDown}
+      >
         <div className="flex gap-1 min-w-max">
           {tabs.map((tab) => {
             const locked = getTabStatus(tab.id);
@@ -175,8 +275,14 @@ export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] font-heading text-sm font-semibold transition-all whitespace-nowrap rounded-lg ${
+                id={`workspace-tab-${tab.id}`}
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`workspace-panel-${tab.id}`}
+                title={locked ? "Locked" : undefined}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => selectTab(tab.id)}
+                className={`relative flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] font-heading text-sm font-semibold transition-all whitespace-nowrap rounded-bruted ${
                   isActive
                     ? "bg-accent/10 text-accent"
                     : "text-ink-muted hover:text-ink hover:bg-ink/5"
@@ -185,7 +291,10 @@ export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
                 <Icon className="w-4 h-4" />
                 {tab.label}
                 {locked && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-success ml-0.5" />
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-success ml-0.5"
+                  />
                 )}
               </button>
             );
@@ -193,17 +302,23 @@ export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeTab}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.2 }}
-        >
-          {renderTab()}
-        </motion.div>
-      </AnimatePresence>
+      <div
+        role="tabpanel"
+        id={`workspace-panel-${activeTab}`}
+        aria-labelledby={`workspace-tab-${activeTab}`}
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+          >
+            {renderTab()}
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
       <AnimatePresence>
         {showCelebration && (
@@ -219,6 +334,7 @@ export function WorkspaceView({ squad, onBack, onUpdate }: WorkspaceViewProps) {
             squad={squad}
             onClose={() => setShowSummary(false)}
             onUpdate={onUpdate}
+            canManage={isMe(squad.createdBy)}
           />
         )}
 

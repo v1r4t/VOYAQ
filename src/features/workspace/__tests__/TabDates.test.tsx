@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { TabDates } from "@/features/workspace/components/steps/TabDates";
 import type { Squad, DateProposal } from "@/types/squad";
 
@@ -174,10 +174,12 @@ describe("TabDates", () => {
     expect(screen.getByText("Dates Locked")).toBeInTheDocument();
   });
 
-  it("unlocks dates", () => {
+  it("unlocks dates after confirmation", () => {
     const squad = makeSquad({ lockedDates: { start: "2026-08-15", end: "2026-08-17" } });
     render(<TabDates squad={squad} onUpdate={onUpdate} />);
     fireEvent.click(screen.getByText("Unlock"));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Unlock" }));
     const updated = onUpdate.mock.calls[0][0];
     expect(updated.lockedDates).toBeUndefined();
   });

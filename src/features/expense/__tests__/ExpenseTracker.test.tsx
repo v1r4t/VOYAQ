@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { ExpenseTracker } from "../components/ExpenseTracker";
 import type { Squad } from "@/types/squad";
 
@@ -137,6 +137,8 @@ describe("ExpenseTracker", () => {
     });
     render(<ExpenseTracker squad={makeSquad()} onBack={onBack} />);
     fireEvent.click(screen.getByRole("button", { name: /clear all/i }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Clear expenses" }));
     expect(clearExpenses).toHaveBeenCalledTimes(1);
   });
 });

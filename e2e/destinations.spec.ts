@@ -10,13 +10,13 @@ test.describe("Destinations in Workspace", () => {
   });
 
   test("destinations tab shows destination options", async ({ page }) => {
-    await page.getByRole("button", { name: "Destinations", exact: true }).click();
+    await page.getByRole("tab", { name: "Destinations", exact: true }).click();
     await expect(page.locator("text=Goa").first()).toBeVisible();
     await expect(page.locator("text=Manali").first()).toBeVisible();
   });
 
   test("destinations tab shows votes for destinations", async ({ page }) => {
-    await page.getByRole("button", { name: "Destinations", exact: true }).click();
+    await page.getByRole("tab", { name: "Destinations", exact: true }).click();
     await expect(page.locator("text=Goa").first()).toBeVisible();
   });
 });

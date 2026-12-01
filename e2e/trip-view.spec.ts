@@ -17,7 +17,7 @@ test.describe("Trip View", () => {
   });
 
   test("shows expenses button", async ({ page }) => {
-    await expect(page.locator("text=Expenses")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Expenses" })).toBeVisible();
   });
 
   test("destination hub link navigates to hub", async ({ page }) => {

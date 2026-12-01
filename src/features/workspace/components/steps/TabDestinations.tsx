@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Plus, X, Lock, Unlock } from "lucide-react";
+import { Check, Plus, X, Lock } from "lucide-react";
 import type { Squad } from "@/types/squad";
 import { useSquad } from "@/shared/providers/SquadContext";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 
 interface TabDestinationsProps {
   squad: Squad;
@@ -14,11 +15,14 @@ interface TabDestinationsProps {
 export function TabDestinations({ squad, onUpdate }: TabDestinationsProps) {
   const { isMe, currentUserId } = useSquad();
   const [newDest, setNewDest] = useState("");
+  const [showUnlock, setShowUnlock] = useState(false);
 
-  const totalVotes = squad.votes.length;
+  const memberIds = new Set(squad.members.map((member) => member.id));
+  const memberVotes = squad.votes.filter((vote) => memberIds.has(vote.memberId));
+  const totalVotes = memberVotes.length;
   const totalMembers = squad.members.length;
   const destCounts = squad.destinations.map((dest) => {
-    const votes = squad.votes.filter((v) => v.destination === dest);
+    const votes = memberVotes.filter((v) => v.destination === dest);
     return {
       name: dest,
       votes: votes.length,
@@ -91,7 +95,7 @@ export function TabDestinations({ squad, onUpdate }: TabDestinationsProps) {
               </div>
             </div>
             <button
-              onClick={handleUnlock}
+              onClick={() => setShowUnlock(true)}
               className="font-heading text-xs font-bold text-ink-muted hover:text-error transition-colors min-h-[44px] py-2"
             >
               Unlock
@@ -140,7 +144,9 @@ export function TabDestinations({ squad, onUpdate }: TabDestinationsProps) {
                     initial={{ width: 0 }}
                     animate={{ width: `${dest.pct}%` }}
                     transition={{ duration: 0.6, delay: i * 0.1 }}
-                    className={`h-full rounded-[8px] flex items-center px-3 ${
+                    className={`h-full rounded-[8px] flex items-center ${
+                      dest.pct > 0 ? "px-3" : "px-0"
+                    } ${
                       squad.lockedDestination === dest.name
                         ? "bg-gradient-to-r from-success to-success/80"
                         : myVote === dest.name
@@ -169,6 +175,7 @@ export function TabDestinations({ squad, onUpdate }: TabDestinationsProps) {
                   <button
                     onClick={() => handleRemoveDest(dest.name)}
                     className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-surface-alt rounded transition-colors"
+                    aria-label={`Remove ${dest.name}`}
                   >
                     <X className="w-4 h-4 text-ink-muted" />
                   </button>
@@ -187,6 +194,7 @@ export function TabDestinations({ squad, onUpdate }: TabDestinationsProps) {
                 onKeyDown={(e) => e.key === "Enter" && handleAddDest()}
                 className="brut-input flex-1 text-sm"
                 placeholder="Add destination..."
+                aria-label="Add a destination"
               />
               <button
                 onClick={handleAddDest}
@@ -220,6 +228,19 @@ export function TabDestinations({ squad, onUpdate }: TabDestinationsProps) {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={showUnlock}
+        title="Unlock the destination?"
+        message="The squad can vote again and the locked destination will be cleared."
+        confirmLabel="Unlock"
+        destructive
+        onCancel={() => setShowUnlock(false)}
+        onConfirm={() => {
+          handleUnlock();
+          setShowUnlock(false);
+        }}
+      />
     </div>
   );
 }

@@ -3,6 +3,14 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { DestinationHub } from "../components/DestinationHub";
 import type { Squad } from "@/types/squad";
 
+const { replaceMock } = vi.hoisted(() => ({ replaceMock: vi.fn() }));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: replaceMock }),
+  usePathname: () => "/trip/squad-1/hub",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("next/dynamic", () => ({
   default: () => {
     function MockDynamic() {
@@ -58,15 +66,15 @@ describe("DestinationHub", () => {
 
   it("renders all 15 tabs with Overview active first", () => {
     render(<DestinationHub squad={makeSquad()} onBack={onBack} />);
-    expect(screen.getByRole("button", { name: /overview/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /book travel/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^stay$/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /overview/i })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /book travel/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^stay$/i })).toBeInTheDocument();
     expect(screen.getByText("1 / 15")).toBeInTheDocument();
   });
 
   it("clicks a tab to activate it", () => {
     render(<DestinationHub squad={makeSquad()} onBack={onBack} />);
-    fireEvent.click(screen.getByRole("button", { name: /book travel/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /book travel/i }));
     expect(screen.getByText("14 / 15")).toBeInTheDocument();
   });
 
@@ -86,7 +94,7 @@ describe("DestinationHub", () => {
 
   it("disables the next arrow on the last tab", () => {
     render(<DestinationHub squad={makeSquad()} onBack={onBack} />);
-    fireEvent.click(screen.getByRole("button", { name: /^stay$/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /^stay$/i }));
     const { next } = getArrows();
     expect(next.disabled).toBeTruthy();
   });

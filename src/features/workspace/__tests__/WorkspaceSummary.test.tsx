@@ -34,7 +34,7 @@ describe("WorkspaceSummary", () => {
   });
 
   it('shows "Trip Summary" when not all locked', () => {
-    render(<WorkspaceSummary squad={makeSquad()} onClose={onClose} onUpdate={onUpdate} />);
+    render(<WorkspaceSummary squad={makeSquad()} onClose={onClose} onUpdate={onUpdate} canManage />);
     expect(screen.getByText("Trip Summary")).toBeInTheDocument();
   });
 
@@ -44,7 +44,7 @@ describe("WorkspaceSummary", () => {
       lockedBudget: 5000,
       lockedDates: { start: "2026-08-15", end: "2026-08-17" },
     });
-    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} />);
+    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} canManage />);
     expect(screen.getByText("Trip Ready!")).toBeInTheDocument();
   });
 
@@ -54,7 +54,7 @@ describe("WorkspaceSummary", () => {
       lockedBudget: 5000,
       lockedDates: { start: "2026-08-15", end: "2026-08-17" },
     });
-    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} />);
+    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} canManage />);
     fireEvent.click(screen.getByText("Book Trip"));
     expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: "booked" }));
     expect(onClose).toHaveBeenCalled();
@@ -66,7 +66,7 @@ describe("WorkspaceSummary", () => {
       lockedBudget: 5000,
       lockedDates: { start: "2026-08-15", end: "2026-08-17" },
     });
-    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} />);
+    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} canManage />);
     fireEvent.click(screen.getByText("Pending"));
     expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: "pending" }));
   });
@@ -77,10 +77,10 @@ describe("WorkspaceSummary", () => {
       lockedBudget: 5000,
       lockedDates: { start: "2026-08-15", end: "2026-08-17" },
     });
-    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} />);
+    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} canManage />);
     fireEvent.click(screen.getByText("Cancel"));
     expect(onUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "cancelled", lockedDestination: undefined, lockedBudget: undefined, lockedDates: undefined }),
+      expect.objectContaining({ status: "cancelled", lockedDestination: "Goa" }),
     );
   });
 
@@ -90,12 +90,12 @@ describe("WorkspaceSummary", () => {
       lockedBudget: undefined,
       lockedDates: undefined,
     });
-    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} />);
+    render(<WorkspaceSummary squad={squad} onClose={onClose} onUpdate={onUpdate} canManage />);
     expect(screen.getByText("1/3 decisions locked")).toBeInTheDocument();
   });
 
   it("hides Book/Pending/Cancel buttons when not all locked", () => {
-    render(<WorkspaceSummary squad={makeSquad()} onClose={onClose} onUpdate={onUpdate} />);
+    render(<WorkspaceSummary squad={makeSquad()} onClose={onClose} onUpdate={onUpdate} canManage />);
     expect(screen.queryByText("Book Trip")).not.toBeInTheDocument();
     expect(screen.getByText("Lock all decisions to enable booking")).toBeInTheDocument();
   });

@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Compass, MapPin, ArrowRight } from "lucide-react";
 
-export function EmptyState() {
+export function EmptyState({ onJoin }: { onJoin?: () => void }) {
   const router = useRouter();
   return (
     <motion.div
@@ -67,10 +67,20 @@ export function EmptyState() {
         Create a squad, invite your friends, and plan your next adventure together.
       </p>
 
-      <button onClick={() => router.push("/create")} className="brut-btn text-base px-8 py-4 flex items-center gap-2">
-        Create a Squad
-        <ArrowRight className="w-5 h-5" />
-      </button>
+      <div className="flex flex-col sm:flex-row items-center gap-3">
+        <button onClick={() => router.push("/create")} className="brut-btn text-base px-8 py-4 flex items-center gap-2 min-h-[44px]">
+          Create a Squad
+          <ArrowRight className="w-5 h-5" />
+        </button>
+        {onJoin && (
+          <button
+            onClick={onJoin}
+            className="brut-btn text-base px-6 py-4 min-h-[44px] !bg-surface-card !text-ink !shadow-bruted-sm hover:!shadow-bruted"
+          >
+            I have an invite code
+          </button>
+        )}
+      </div>
     </motion.div>
   );
 }

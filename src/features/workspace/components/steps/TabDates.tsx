@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Check, Plus, Calendar, Trash2 } from "lucide-react";
 import type { Squad, DateProposal } from "@/types/squad";
 import { useSquad } from "@/shared/providers/SquadContext";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 
 interface TabDatesProps {
   squad: Squad;
@@ -33,6 +34,7 @@ export function TabDates({ squad, onUpdate }: TabDatesProps) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [formError, setFormError] = useState("");
+  const [showUnlock, setShowUnlock] = useState(false);
 
   const totalMembers = squad.members.length;
 
@@ -49,7 +51,10 @@ export function TabDates({ squad, onUpdate }: TabDatesProps) {
 
     const uid = currentUserId || "me";
     const newProposal: DateProposal = {
-      id: `dp-${Date.now()}`,
+      id:
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `dp-${Date.now()}`,
       startDate,
       endDate,
       proposedBy: uid,
@@ -133,10 +138,14 @@ export function TabDates({ squad, onUpdate }: TabDatesProps) {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-heading text-xs font-semibold text-ink-light uppercase tracking-wider">
+                  <label
+                    htmlFor="date-start"
+                    className="font-heading text-xs font-semibold text-ink-light uppercase tracking-wider"
+                  >
                     From
                   </label>
                   <input
+                    id="date-start"
                     type="date"
                     value={startDate}
                     onChange={(e) => {
@@ -147,10 +156,14 @@ export function TabDates({ squad, onUpdate }: TabDatesProps) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-heading text-xs font-semibold text-ink-light uppercase tracking-wider">
+                  <label
+                    htmlFor="date-end"
+                    className="font-heading text-xs font-semibold text-ink-light uppercase tracking-wider"
+                  >
                     To
                   </label>
                   <input
+                    id="date-end"
                     type="date"
                     value={endDate}
                     onChange={(e) => {
@@ -212,7 +225,7 @@ export function TabDates({ squad, onUpdate }: TabDatesProps) {
               </div>
             </div>
             <button
-              onClick={handleUnlock}
+              onClick={() => setShowUnlock(true)}
               className="font-heading text-xs font-bold text-ink-muted hover:text-error transition-colors min-h-[44px] py-2"
             >
               Unlock
@@ -331,10 +344,11 @@ export function TabDates({ squad, onUpdate }: TabDatesProps) {
                     </button>
                   )}
 
-                  {(isMe(proposal.proposedBy) || isMe(squad.createdBy)) && !isLocked && (
+                  {(isMe(proposal.proposedBy)) && !isLocked && (
                     <button
                       onClick={() => handleDelete(proposal.id)}
                       className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-[6px] border-[2px] border-ink/20 hover:border-error/40 hover:bg-error/5 transition-all"
+                      aria-label="Delete this date proposal"
                     >
                       <Trash2 className="w-4 h-4 text-ink-muted hover:text-error" />
                     </button>
@@ -345,6 +359,19 @@ export function TabDates({ squad, onUpdate }: TabDatesProps) {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={showUnlock}
+        title="Unlock the dates?"
+        message="The locked travel dates will be cleared and proposals can be voted on again."
+        confirmLabel="Unlock"
+        destructive
+        onCancel={() => setShowUnlock(false)}
+        onConfirm={() => {
+          handleUnlock();
+          setShowUnlock(false);
+        }}
+      />
     </div>
   );
 }

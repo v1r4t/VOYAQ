@@ -17,13 +17,18 @@ import {
   Compass,
   FileDown,
   Wallet,
+  Loader2,
+  Sparkles,
 } from "lucide-react";
 import type { Squad } from "@/types/squad";
+import type { ItineraryResponse } from "@/types/itinerary";
 import { useSquad } from "@/shared/providers/SquadContext";
 import { getCountdown, formatDate, getDays } from "@/utils/dates";
 import { formatRupee } from "@/utils/currency";
 import { getItinerary } from "@/actions/ai";
 import { getSafety } from "@/actions/data";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
+import { TripExpenseSummary } from "./TripExpenseSummary";
 import { trackEvent, VOYAQ_EVENTS } from "@/lib/analytics";
 
 interface TripViewProps {
@@ -39,10 +44,15 @@ const statusConfig: Record<string, { label: string; icon: typeof CheckCircle; cl
 
 export function TripView({ squad, onBack }: TripViewProps) {
   const router = useRouter();
-  const { updateSquad, isMe } = useSquad();
+  const { updateSquad, isMe, showToast } = useSquad();
   const [showCancel, setShowCancel] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [preview, setPreview] = useState<ItineraryResponse | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
 
   const hasLocked = !!squad.lockedDestination && squad.lockedBudget !== undefined && !!squad.lockedDates;
+  const isOrganizer = isMe(squad.createdBy);
 
   const [countdown, setCountdown] = useState(
     squad.lockedDates ? getCountdown(squad.lockedDates.start) : null,
@@ -59,16 +69,11 @@ export function TripView({ squad, onBack }: TripViewProps) {
   function handleCancel() {
     updateSquad({ ...squad, status: "cancelled" });
     setShowCancel(false);
+    showToast("Trip cancelled. The plan is still saved.");
   }
 
   function handleRebook() {
-    updateSquad({
-      ...squad,
-      status: "planning",
-      lockedDestination: undefined,
-      lockedBudget: undefined,
-      lockedDates: undefined,
-    });
+    updateSquad({ ...squad, status: "planning" });
     router.push(`/workspace/${squad.id}`);
   }
 
@@ -80,51 +85,93 @@ export function TripView({ squad, onBack }: TripViewProps) {
     try {
       if (navigator.share) {
         await navigator.share({ title: squad.name, url });
+        showToast("Trip shared.");
       } else {
         await navigator.clipboard.writeText(url);
+        showToast("Trip link copied.");
       }
-    } catch {
-      // silent
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("Trip link copied.");
+      } catch {
+        showToast("Couldn't share the link. Copy it from the address bar.");
+      }
     }
   }
 
   async function handleDownloadPdf() {
-    const [itinerary, safety] = await Promise.all([
-      squad.lockedDates
-        ? getItinerary(
-            squad.lockedDestination!,
-            squad.lockedDates.start,
-            squad.lockedDates.end,
-            String(squad.lockedBudget ?? squad.budgetPerPerson),
-          ).catch(() => null)
-        : Promise.resolve(null),
-      squad.lockedDestination ? getSafety(squad.lockedDestination).catch(() => null) : Promise.resolve(null),
-    ]);
+    if (pdfLoading) return;
+    setPdfLoading(true);
 
-    // Track AI itinerary usage when itinerary data is fetched
-    if (itinerary) {
+    try {
+      const [itinerary, safety] = await Promise.all([
+        squad.lockedDates
+          ? getItinerary(
+              squad.lockedDestination!,
+              squad.lockedDates.start,
+              squad.lockedDates.end,
+              String(squad.lockedBudget ?? squad.budgetPerPerson),
+            ).catch(() => null)
+          : Promise.resolve(null),
+        squad.lockedDestination ? getSafety(squad.lockedDestination).catch(() => null) : Promise.resolve(null),
+      ]);
+
+      // Track AI itinerary usage when itinerary data is fetched
+      if (itinerary) {
+        trackEvent(VOYAQ_EVENTS.AI_ITINERARY_GENERATED, {
+          squad_id: squad.id,
+          destination: squad.lockedDestination,
+          days: itinerary.days?.length ?? 0,
+        });
+      }
+
+      const { generateTripPdf } = await import("@/utils/pdf");
+      await generateTripPdf({
+        squad,
+        itinerary,
+        emergencyInfo: safety
+          ? {
+              police: safety.emergency.police,
+              ambulance: safety.emergency.ambulance,
+              fire: safety.emergency.fire,
+              nearestHospital: safety.emergency.nearestHospital,
+            }
+          : null,
+      });
+
+      trackEvent(VOYAQ_EVENTS.TOOLKIT_PDF_DOWNLOADED, { squad_id: squad.id, destination: squad.lockedDestination });
+      showToast("Trip PDF ready.");
+    } catch {
+      showToast("Couldn't build the PDF. Try again in a moment.");
+    } finally {
+      setPdfLoading(false);
+    }
+  }
+
+  async function handlePreviewItinerary() {
+    if (previewLoading || !squad.lockedDestination || !squad.lockedDates) return;
+    setPreviewLoading(true);
+    setPreviewError(null);
+    try {
+      const result = await getItinerary(
+        squad.lockedDestination,
+        squad.lockedDates.start,
+        squad.lockedDates.end,
+        String(squad.lockedBudget ?? squad.budgetPerPerson),
+      );
+      setPreview(result);
       trackEvent(VOYAQ_EVENTS.AI_ITINERARY_GENERATED, {
         squad_id: squad.id,
         destination: squad.lockedDestination,
-        days: itinerary.days?.length ?? 0,
+        days: result.days?.length ?? 0,
       });
+    } catch {
+      setPreviewError("Couldn't build the itinerary right now. The full version is in the hub.");
+    } finally {
+      setPreviewLoading(false);
     }
-
-    const { generateTripPdf } = await import("@/utils/pdf");
-    await generateTripPdf({
-      squad,
-      itinerary,
-      emergencyInfo: safety
-        ? {
-            police: safety.emergency.police,
-            ambulance: safety.emergency.ambulance,
-            fire: safety.emergency.fire,
-            nearestHospital: safety.emergency.nearestHospital,
-          }
-        : null,
-    });
-
-    trackEvent(VOYAQ_EVENTS.TOOLKIT_PDF_DOWNLOADED, { squad_id: squad.id, destination: squad.lockedDestination });
   }
 
   if (!hasLocked) {
@@ -289,9 +336,17 @@ export function TripView({ squad, onBack }: TripViewProps) {
                 <Share2 className="w-3.5 h-3.5 mr-1.5 inline" />
                 Share
               </button>
-              <button onClick={handleDownloadPdf} className="brut-btn text-xs px-4 py-2 min-h-[44px] !bg-surface-card !text-ink !shadow-bruted-sm hover:!shadow-bruted">
-                <FileDown className="w-3.5 h-3.5 mr-1.5 inline" />
-                Download PDF
+              <button
+                onClick={handleDownloadPdf}
+                disabled={pdfLoading}
+                className="brut-btn text-xs px-4 py-2 min-h-[44px] !bg-surface-card !text-ink !shadow-bruted-sm hover:!shadow-bruted disabled:opacity-50"
+              >
+                {pdfLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 mr-1.5 inline animate-spin" />
+                ) : (
+                  <FileDown className="w-3.5 h-3.5 mr-1.5 inline" />
+                )}
+                {pdfLoading ? "Preparing PDF..." : "Download PDF"}
               </button>
               <button
                 onClick={() => router.push(`/trip/${squad.id}/expenses`)}
@@ -301,11 +356,14 @@ export function TripView({ squad, onBack }: TripViewProps) {
                 Expenses
               </button>
               {squad.status === "cancelled" ? (
-                <button onClick={handleRebook} className="brut-btn text-xs px-4 py-2 min-h-[44px]">
-                  Book Again
-                </button>
+                isOrganizer && (
+                  <button onClick={handleRebook} className="brut-btn text-xs px-4 py-2 min-h-[44px]">
+                    Book Again
+                  </button>
+                )
               ) : (
-                (squad.status === "booked" || squad.status === "pending") && (
+                (squad.status === "booked" || squad.status === "pending") &&
+                isOrganizer && (
                   <button
                     onClick={() => setShowCancel(true)}
                     className="brut-btn text-xs px-4 py-2 min-h-[44px] !bg-error !text-white !border-error"
@@ -318,31 +376,91 @@ export function TripView({ squad, onBack }: TripViewProps) {
             </div>
           </div>
         </motion.div>
-      </main>
 
-      {/* Cancel modal */}
-      {showCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="brut-card w-full max-w-sm"
+        {squad.lockedDates && squad.lockedDestination && (
+          <motion.section
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-4 border-2 border-ink/10 rounded-[14px] bg-white p-5"
           >
-            <h3 className="font-display text-lg font-bold text-ink mb-2">Cancel Trip?</h3>
-            <p className="font-heading text-sm text-ink-muted mb-5">
-              This will cancel the trip for all squad members. You can re-book it later.
-            </p>
-            <div className="flex gap-3">
-              <button onClick={() => setShowCancel(false)} className="flex-1 brut-btn text-sm !bg-surface-card !text-ink !shadow-bruted-sm hover:!shadow-bruted">
-                Keep Trip
-              </button>
-              <button onClick={handleCancel} className="flex-1 brut-btn text-sm !bg-error !text-white !border-error">
-                Yes, Cancel
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-accent" />
+                <h2 className="font-heading text-sm font-bold text-ink">
+                  Itinerary preview
+                </h2>
+              </div>
+              <button
+                onClick={() => router.push(`/trip/${squad.id}/hub?tab=itinerary`)}
+                className="font-mono text-[10px] font-bold uppercase tracking-wider text-accent hover:underline"
+              >
+                Full itinerary →
               </button>
             </div>
-          </motion.div>
-        </div>
-      )}
+
+            {preview ? (
+              <div className="space-y-3">
+                {preview.days.slice(0, 2).map((day) => (
+                  <div key={day.day} className="rounded-bruted border border-ink/10 p-3">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted mb-2">
+                      Day {day.day} · {day.title}
+                    </p>
+                    <ul className="space-y-1.5">
+                      {day.entries.slice(0, 3).map((entry, index) => (
+                        <li key={index} className="flex items-start gap-2">
+                          <span className="font-mono text-[10px] text-ink-muted w-10 shrink-0">
+                            {entry.time}
+                          </span>
+                          <span className="font-heading text-xs text-ink">
+                            {entry.activity}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="font-heading text-xs text-ink-muted flex-1 min-w-[180px]">
+                  Get a two-day taste of the plan, generated for this destination and budget.
+                </p>
+                <button
+                  onClick={handlePreviewItinerary}
+                  disabled={previewLoading}
+                  className="brut-btn text-xs px-4 py-2 min-h-[44px] disabled:opacity-50"
+                >
+                  {previewLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 mr-1.5 inline animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 mr-1.5 inline" />
+                  )}
+                  {previewLoading ? "Building..." : "Preview itinerary"}
+                </button>
+              </div>
+            )}
+
+            {previewError && (
+              <p role="alert" className="font-heading text-xs text-error mt-2">
+                {previewError}
+              </p>
+            )}
+          </motion.section>
+        )}
+
+        <TripExpenseSummary squad={squad} />
+      </main>
+
+      <ConfirmDialog
+        open={showCancel}
+        title="Cancel this trip?"
+        message="This cancels the trip for the whole squad. The plan stays saved, so you can book it again later."
+        confirmLabel="Yes, cancel"
+        cancelLabel="Keep trip"
+        destructive
+        onCancel={() => setShowCancel(false)}
+        onConfirm={handleCancel}
+      />
     </div>
   );
 }

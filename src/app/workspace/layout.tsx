@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { MobileTabBar } from "@/features/dashboard/components/MobileTabBar";
 
 /**
  * Workspace route group layout — server component.
@@ -14,5 +15,10 @@ export const metadata: Metadata = {
 };
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      <div className="pb-24 md:pb-0">{children}</div>
+      <MobileTabBar />
+    </>
+  );
 }

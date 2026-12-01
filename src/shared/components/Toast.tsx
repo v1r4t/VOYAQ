@@ -24,6 +24,9 @@ export function Toast({ message, onDismiss, duration = 4000 }: ToastProps) {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
           className="fixed top-4 left-1/2 -translate-x-1/2 z-50"
         >
           <div className="brut-card !p-3 !shadow-bruted-lg flex items-center gap-3 max-w-md">

@@ -64,4 +64,5 @@ export interface Squad {
   polls: Poll[];
   status: SquadStatus;
   createdAt: string;
+  updatedAt?: string;
 }

@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { ActivityFeed } from "@/features/activity/ActivityFeed";
 
 export default function NotificationsPage() {
-  redirect("/settings");
+  return <ActivityFeed />;
 }

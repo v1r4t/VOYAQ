@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { TabSquad } from "@/features/workspace/components/steps/TabSquad";
 import type { Squad } from "@/types/squad";
 
@@ -51,10 +51,11 @@ describe("TabSquad", () => {
     expect(screen.getByText(/test-abc1/)).toBeInTheDocument();
   });
 
-  it("removes other member when remove clicked", () => {
+  it("removes other member after confirmation", () => {
     render(<TabSquad squad={makeSquad()} onUpdate={onUpdate} />);
-    const removeButtons = screen.getAllByTitle(/Remove/);
-    fireEvent.click(removeButtons[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Remove Rahul/ }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
     expect(onUpdate).toHaveBeenCalled();
     const updated: Squad = onUpdate.mock.calls[0][0];
     expect(updated.members.length).toBe(1);

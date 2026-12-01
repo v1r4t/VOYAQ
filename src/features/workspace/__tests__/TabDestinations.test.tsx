@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { TabDestinations } from "@/features/workspace/components/steps/TabDestinations";
 import type { Squad } from "@/types/squad";
 
@@ -111,10 +111,12 @@ describe("TabDestinations", () => {
     expect(updated.lockedDestination).toBe("Goa");
   });
 
-  it("unlocks destination", () => {
+  it("unlocks destination after confirmation", () => {
     const squad = makeSquad({ lockedDestination: "Goa" });
     render(<TabDestinations squad={squad} onUpdate={onUpdate} />);
     fireEvent.click(screen.getByText("Unlock"));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Unlock" }));
     const updated = onUpdate.mock.calls[0][0];
     expect(updated.lockedDestination).toBeUndefined();
   });

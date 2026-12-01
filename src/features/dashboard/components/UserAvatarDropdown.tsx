@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { User, Settings, LogOut } from "lucide-react";
@@ -8,6 +8,8 @@ import { useAuth } from "@/shared/providers/AuthContext";
 
 export function UserAvatarDropdown() {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
   const [storedUsername] = useState(() => {
     if (typeof window !== "undefined") {
       return sessionStorage.getItem("voyaq_username") || "";
@@ -59,11 +61,24 @@ export function UserAvatarDropdown() {
   ];
 
   return (
-    <div ref={ref} className="relative flex items-center gap-2">
+    <div
+      ref={ref}
+      className="relative flex items-center gap-2"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
       <button
+        ref={triggerRef}
         onClick={() => setOpen((prev) => !prev)}
         className="w-11 h-11 rounded-bruted border-2 border-ink bg-peach flex items-center justify-center font-display font-bold text-ink text-lg hover:shadow-bruted-sm transition-shadow"
         aria-label="User menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
       >
         {initial}
       </button>
@@ -76,6 +91,36 @@ export function UserAvatarDropdown() {
       <AnimatePresence>
         {open && (
           <motion.div
+            id={menuId}
+            role="menu"
+            aria-label="User menu"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                setOpen(false);
+                triggerRef.current?.focus();
+                return;
+              }
+
+              if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+                return;
+              }
+
+              const items = Array.from(
+                event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+              );
+              if (items.length === 0) return;
+              const current = items.indexOf(document.activeElement as HTMLElement);
+              let next = current;
+
+              if (event.key === "ArrowDown") next = (current + 1) % items.length;
+              else if (event.key === "ArrowUp") next = (current - 1 + items.length) % items.length;
+              else if (event.key === "Home") next = 0;
+              else if (event.key === "End") next = items.length - 1;
+
+              event.preventDefault();
+              items[next]?.focus();
+            }}
             initial={{ opacity: 0, y: -8, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.95 }}
@@ -85,6 +130,7 @@ export function UserAvatarDropdown() {
             {items.map((item) => (
               <button
                 key={item.label}
+                role="menuitem"
                 onClick={() => {
                   setOpen(false);
                   item.action();

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { TabBudget } from "@/features/workspace/components/steps/TabBudget";
 import type { Squad } from "@/types/squad";
 
@@ -79,7 +79,7 @@ describe("TabBudget", () => {
     expect(screen.getByText("67% of squad has set their budget")).toBeInTheDocument();
   });
 
-  it("shows conflict when multiple amounts exist", () => {
+  it("shows different budgets when amounts vary", () => {
     const squad = makeSquad({
       budgetPreferences: [
         { memberId: "me", amount: 5000 },
@@ -87,10 +87,10 @@ describe("TabBudget", () => {
       ],
     });
     render(<TabBudget squad={squad} onUpdate={onUpdate} />);
-    expect(screen.getByText("Conflict")).toBeInTheDocument();
+    expect(screen.getByText("Different budgets")).toBeInTheDocument();
   });
 
-  it("shows no conflict with single amount", () => {
+  it("shows no warning with a single amount", () => {
     const squad = makeSquad({
       budgetPreferences: [
         { memberId: "me", amount: 5000 },
@@ -98,10 +98,10 @@ describe("TabBudget", () => {
       ],
     });
     render(<TabBudget squad={squad} onUpdate={onUpdate} />);
-    expect(screen.queryByText("Conflict")).not.toBeInTheDocument();
+    expect(screen.queryByText("Different budgets")).not.toBeInTheDocument();
   });
 
-  it("shows recommended budget average", () => {
+  it("shows the median squad target", () => {
     const squad = makeSquad({
       budgetPreferences: [
         { memberId: "me", amount: 4000 },
@@ -109,6 +109,7 @@ describe("TabBudget", () => {
       ],
     });
     render(<TabBudget squad={squad} onUpdate={onUpdate} />);
+    expect(screen.getByText("Squad target")).toBeInTheDocument();
     expect(screen.getByText("₹5,000")).toBeInTheDocument();
   });
 
@@ -131,7 +132,7 @@ describe("TabBudget", () => {
     expect(screen.queryByText(/Lock Budget/)).not.toBeInTheDocument();
   });
 
-  it("locks budget at average", () => {
+  it("locks budget at the median target", () => {
     const squad = makeSquad({
       budgetPreferences: [
         { memberId: "me", amount: 4000 },
@@ -144,10 +145,12 @@ describe("TabBudget", () => {
     expect(updated.lockedBudget).toBe(5000);
   });
 
-  it("unlocks budget", () => {
+  it("unlocks budget after confirmation", () => {
     const squad = makeSquad({ lockedBudget: 5000 });
     render(<TabBudget squad={squad} onUpdate={onUpdate} />);
     fireEvent.click(screen.getByText("Unlock"));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Unlock" }));
     const updated = onUpdate.mock.calls[0][0];
     expect(updated.lockedBudget).toBeUndefined();
   });

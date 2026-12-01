@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardList, Calculator, DollarSign, ArrowLeft } from "lucide-react";
+import { ClipboardList, Calculator, DollarSign } from "lucide-react";
 
 const tools = [
   {
@@ -26,20 +26,12 @@ const tools = [
 
 export default function ToolkitPage() {
   return (
-    <main className="mx-auto max-w-2xl space-y-8 p-6">
-      <div className="flex items-center gap-4">
-        <Link
-          href="/dashboard"
-          className="flex h-10 w-10 items-center justify-center rounded-bruted border-2 border-ink/10 transition-colors hover:bg-ink/5"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold">Toolkit</h1>
-          <p className="text-ink-muted text-sm">
-            Handy utilities for your trip
-          </p>
-        </div>
+    <div className="mx-auto max-w-2xl space-y-8">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-ink">Toolkit</h1>
+        <p className="text-ink-muted text-sm">
+          Handy utilities for your trip
+        </p>
       </div>
 
       <div className="grid gap-4">
@@ -59,6 +51,6 @@ export default function ToolkitPage() {
           </Link>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Copy, Check, Users, UserMinus, Crown } from "lucide-react";
 import type { Squad } from "@/types/squad";
 import { useSquad } from "@/shared/providers/SquadContext";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { trackEvent, VOYAQ_EVENTS } from "@/lib/analytics";
 
 interface TabSquadProps {
@@ -15,6 +16,7 @@ interface TabSquadProps {
 export function TabSquad({ squad, onUpdate }: TabSquadProps) {
   const { isMe } = useSquad();
   const [copied, setCopied] = useState(false);
+  const [memberToRemove, setMemberToRemove] = useState<{ id: string; name: string } | null>(null);
 
   async function handleCopy() {
     const url = `${window.location.origin}/join/${squad.inviteCode}`;
@@ -33,14 +35,16 @@ export function TabSquad({ squad, onUpdate }: TabSquadProps) {
       ...squad,
       members: squad.members.filter((m) => m.id !== memberId),
     });
+    setMemberToRemove(null);
   }
+
+  const isOrganizer = isMe(squad.createdBy);
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div className="border border-ink/10 rounded-xl bg-white shadow-lg overflow-hidden">
-        {/* Invite callout */}
-        <div className="mx-5 mt-5 bg-accent/5 border border-accent/20 rounded-xl px-4 py-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+      <div className="brut-card !p-0 overflow-hidden">
+        <div className="mx-5 mt-5 bg-accent/5 border border-accent/20 rounded-bruted px-4 py-4 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-bruted bg-accent/10 flex items-center justify-center shrink-0">
             <Users className="w-4 h-4 text-accent" />
           </div>
           <div className="flex-1 min-w-0">
@@ -48,12 +52,12 @@ export function TabSquad({ squad, onUpdate }: TabSquadProps) {
               Squad Invite
             </p>
             <p className="font-mono text-[11px] text-ink-muted truncate">
-              voyaq.com/join/{squad.inviteCode}
+              …/join/{squad.inviteCode}
             </p>
           </div>
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 border-[2px] border-accent/20 rounded-lg px-3 py-2 min-h-[36px] hover:bg-accent/10 transition-colors"
+            className="flex items-center gap-1.5 border-[2px] border-accent/20 rounded-brut px-3 py-2 min-h-[44px] hover:bg-accent/10 transition-colors"
           >
             {copied ? (
               <Check className="w-3.5 h-3.5 text-success" />
@@ -85,7 +89,7 @@ export function TabSquad({ squad, onUpdate }: TabSquadProps) {
                   initial={{ opacity: 0, x: -16 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.04, duration: 0.3 }}
-                  className="flex items-center gap-3 border border-ink/10 rounded-xl p-2.5 hover:bg-surface-alt/50 transition-colors"
+                  className="flex items-center gap-3 border border-ink/10 rounded-brut p-2.5 hover:bg-surface-alt/50 transition-colors"
                 >
                   <div
                     className={`w-8 h-8 rounded-full ${member.color} flex items-center justify-center ring-2 ring-white shrink-0 relative`}
@@ -114,11 +118,13 @@ export function TabSquad({ squad, onUpdate }: TabSquadProps) {
                       {isMe(member.id) ? "You" : "Joined"}
                     </p>
                   </div>
-                  {!isMe(member.id) && (
+                  {isOrganizer && !isMe(member.id) && (
                     <button
-                      onClick={() => handleRemove(member.id)}
-                      className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-error/10 rounded-lg transition-colors"
-                      title="Remove member"
+                      onClick={() =>
+                        setMemberToRemove({ id: member.id, name: member.name })
+                      }
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-error/10 rounded-brut transition-colors"
+                      aria-label={`Remove ${member.name} from the squad`}
                     >
                       <UserMinus className="w-4 h-4 text-ink-muted hover:text-error" />
                     </button>
@@ -135,6 +141,16 @@ export function TabSquad({ squad, onUpdate }: TabSquadProps) {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={!!memberToRemove}
+        title={`Remove ${memberToRemove?.name ?? "member"}?`}
+        message="They can rejoin with the invite link, but their vote and budget will be removed."
+        confirmLabel="Remove"
+        destructive
+        onCancel={() => setMemberToRemove(null)}
+        onConfirm={() => memberToRemove && handleRemove(memberToRemove.id)}
+      />
     </div>
   );
 }

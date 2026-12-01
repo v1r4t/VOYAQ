@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -65,33 +66,48 @@ const tabs: { id: HubTab; label: string; icon: typeof LayoutDashboard }[] = [
 const tabIds: HubTab[] = tabs.map((t) => t.id);
 
 export function DestinationHub({ squad, onBack }: DestinationHubProps) {
-  const [activeTab, setActiveTab] = useState<HubTab>("overview");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const destinationName = squad.lockedDestination ?? squad.destination;
   const scrollRef = useRef<HTMLDivElement>(null);
   const btnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [activeTab, setActiveTab] = useState<HubTab>(() => {
+    const requested = searchParams.get("tab");
+    return requested && tabIds.includes(requested as HubTab)
+      ? (requested as HubTab)
+      : "overview";
+  });
 
   const currentIndex = tabIds.indexOf(activeTab);
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex < tabIds.length - 1;
 
-  function goToTab(tab: HubTab) {
-    setActiveTab(tab);
-  }
+  const goToTab = useCallback(
+    (tab: HubTab) => {
+      setActiveTab(tab);
+      router.replace(`${pathname}?tab=${tab}`, { scroll: false });
+    },
+    [pathname, router],
+  );
 
   const goPrev = useCallback(() => {
-    setActiveTab((prev) => {
-      const idx = tabIds.indexOf(prev);
-      return idx > 0 ? tabIds[idx - 1] : prev;
-    });
-  }, []);
+    const idx = tabIds.indexOf(activeTab);
+    if (idx > 0) {
+      const next = tabIds[idx - 1];
+      setActiveTab(next);
+      router.replace(`${pathname}?tab=${next}`, { scroll: false });
+    }
+  }, [activeTab, pathname, router]);
 
   const goNext = useCallback(() => {
-    setActiveTab((prev) => {
-      const idx = tabIds.indexOf(prev);
-      return idx < tabIds.length - 1 ? tabIds[idx + 1] : prev;
-    });
-  }, []);
+    const idx = tabIds.indexOf(activeTab);
+    if (idx < tabIds.length - 1) {
+      const next = tabIds[idx + 1];
+      setActiveTab(next);
+      router.replace(`${pathname}?tab=${next}`, { scroll: false });
+    }
+  }, [activeTab, pathname, router]);
 
   useEffect(() => {
     const btn = btnRefs.current.get(activeTab);
@@ -100,21 +116,27 @@ export function DestinationHub({ squad, onBack }: DestinationHubProps) {
     }
   }, [activeTab]);
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-        e.preventDefault();
-        goPrev();
-      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-        e.preventDefault();
-        goNext();
-      }
+  function handleTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const current = tabIds.indexOf(activeTab);
+    let next = current;
+
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      next = (current + 1) % tabIds.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = (current - 1 + tabIds.length) % tabIds.length;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = tabIds.length - 1;
+    } else {
+      return;
     }
-    el.addEventListener("keydown", onKeyDown);
-    return () => el.removeEventListener("keydown", onKeyDown);
-  }, [goPrev, goNext]);
+
+    event.preventDefault();
+    const nextTab = tabIds[next];
+    goToTab(nextTab);
+    btnRefs.current.get(nextTab)?.focus();
+  }
 
   const setBtnRef = useCallback((tabId: HubTab) => {
     return (el: HTMLButtonElement | null) => {
@@ -199,7 +221,7 @@ export function DestinationHub({ squad, onBack }: DestinationHubProps) {
   }
 
   return (
-    <div ref={containerRef} tabIndex={-1} className="outline-none">
+    <div className="outline-none">
       <div className="flex items-center gap-4 mb-6">
         <button
           onClick={onBack}
@@ -218,15 +240,25 @@ export function DestinationHub({ squad, onBack }: DestinationHubProps) {
         className="overflow-x-auto scrollbar-hide -mx-4 px-4 mb-6"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
-        <div className="flex gap-1.5 min-w-max pb-1">
+        <div
+          className="flex gap-1.5 min-w-max pb-1"
+          role="tablist"
+          aria-label="Destination sections"
+          onKeyDown={handleTabKeyDown}
+        >
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
+                id={`hub-tab-${tab.id}`}
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`hub-panel-${tab.id}`}
+                tabIndex={isActive ? 0 : -1}
                 ref={setBtnRef(tab.id)}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => goToTab(tab.id)}
                 className={`flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] font-heading text-sm font-semibold transition-all whitespace-nowrap rounded-bruted border-2 ${
                   isActive
                     ? "bg-accent text-surface border-accent"
@@ -241,17 +273,23 @@ export function DestinationHub({ squad, onBack }: DestinationHubProps) {
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeTab}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.2 }}
-        >
-          {renderContent()}
-        </motion.div>
-      </AnimatePresence>
+      <div
+        role="tabpanel"
+        id={`hub-panel-${activeTab}`}
+        aria-labelledby={`hub-tab-${activeTab}`}
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+          >
+            {renderContent()}
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
       {/* Tab navigation arrows */}
       <div className="flex items-center justify-between mt-8 pt-4 border-t border-ink/10">

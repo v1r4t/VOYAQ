@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { withSentryConfig } from "@sentry/nextjs";
 import withBundleAnalyzerLib from "@next/bundle-analyzer";
 
@@ -6,6 +8,9 @@ const withBundleAnalyzer = withBundleAnalyzerLib({
 });
 
 const isProduction = process.env.NODE_ENV === "production";
+const hasPresentationDeck = existsSync(
+  join(process.cwd(), "public", "presentation", "index.html"),
+);
 
 const csp = [
   `default-src 'self'`,
@@ -45,18 +50,23 @@ const nextConfig = {
     ];
   },
   async redirects() {
-    return [
+    const redirects = [
       {
         source: "/favicon.ico",
         destination: "/icon.svg",
         permanent: true,
       },
-      {
+    ];
+
+    if (hasPresentationDeck) {
+      redirects.push({
         source: "/presentation",
         destination: "/presentation/index.html",
         permanent: false,
-      },
-    ];
+      });
+    }
+
+    return redirects;
   },
 };
 

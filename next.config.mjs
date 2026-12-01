@@ -12,13 +12,13 @@ const hasPresentationDeck = existsSync(
   join(process.cwd(), "public", "presentation", "index.html"),
 );
 
-// Vercel stores these without the NEXT_PUBLIC_ prefix; map them at build time
-// so the browser bundle still receives the values.
+// Vercel stores these without the NEXT_PUBLIC_ prefix; prefer those and map
+// them at build time so the browser bundle still receives the values.
 const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "";
+  process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   process.env.SUPABASE_ANON_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   "";
 
 const csp = [
